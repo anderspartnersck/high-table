@@ -734,7 +734,10 @@ const RAISE={ standard:{name:'RAISE IT',route:['bee','queens']},          // riv
 const SERIES_WINS=4;
 const AWAY={ bee_afraid:{name:'BEE AFRAID',venue:'bees',knock:'queens',puck:'queens',blurb:'QUEENS @ THE HONEY HOLE'},
              queens_ransom:{name:'QUEENS RANSOM',venue:'throne',knock:'bees',puck:'bees',blurb:'BEES @ THE THRONE ROOM'} };
-const UNLOCKED={ bee_afraid:Q.has('jail'), queens_ransom:Q.has('jail'), killscreen:Q.has('jail') };   // session-scoped: ?jail grants all; else earned via playoff; wiped on reload. killscreen = the CASTLE KILLSCREEN bonus table, earned by BEATING THE HIGH TABLE.
+// FULL GAME = ALL ACCESS (Joe 1129: "I like the taster table and the unlocked versions being there already"): every table and both away
+//   editions are open from the start; progress is the cups you raise, not locks. A future 'taster' edition (the Pass plan) can lock again.
+const ALLACC=(window.HT_EDITION||'all')==='all';
+const UNLOCKED={ bee_afraid:ALLACC||Q.has('jail'), queens_ransom:ALLACC||Q.has('jail'), killscreen:ALLACC||Q.has('jail') };   // session-scoped: ?jail grants all; else earned via playoff; wiped on reload. killscreen = the CASTLE KILLSCREEN bonus table, earned by BEATING THE HIGH TABLE.
 (Q.get('unlocks')||'').split(',').forEach(function(k){ if(k in UNLOCKED) UNLOCKED[k]=true; });   // the console passes what this box has EARNED (filing cabinet)
 let champUnlock=null, champUnlockKey=null, champTeam=null, champBonus=null;   // name+key of an unlocked away-game; champTeam = the team the trophy screen crowns (2P: the player who took the series). champBonus='killscreen' when the just-won clinch was on THE HIGH TABLE -> victory-lap into the bonus table.
 function nextLocked(){ if(!UNLOCKED.bee_afraid)return 'bee_afraid'; if(!UNLOCKED.queens_ransom)return 'queens_ransom'; return null; }
@@ -761,17 +764,23 @@ let perClock=PERIOD_LEN, period=1, otSudden=false;
 // PENALTY BOX HOME (Joe 1129): pick THE HIGH TABLE (Penalty Box) first and the white HOUSE knocker is the HOME knocker. The series
 //   runs NHL 2-2-1-1-1: games 1,2,5,7 at home (Penalty Box), games 3,4,6 AWAY at the Rivalry, CPU's end (its green TURF is a
 //   bees-team knocker, so it holds the bee end and you play the crown end). You keep white, the CPU keeps green all series.
-function pbVenue(g){ return (g===0||g===1||g===4||g===6)?'nachos':'queens'; }
-function rivalryHome(){ if(P1PICK&&CURK.a==='house'&&tbl==='nachos') return 'nachos'; if(P1PICK&&CURK.a==='queens') return 'queens'; if(P1PICK&&CURK.a==='bees') return 'bee';
+// HOME TABLE, ANY TABLE (Joe 1129: "build the other versions ... where you can pick any knocker, any puck, any table ... dont forget the
+//   wiring rules"): in a 1P RAISE IT the table you PICK is HOME. Rivalry keeps the same-end rule (game 7 on THE HIGH TABLE);
+//   every other table plays NHL 2-2-1-1-1 (games 1,2,5,7 home; 3,4,6 away) at its rival house: Penalty Box <-> Castle Killscreen
+//   (the neutral pair), Honey Hole <-> Throne Room (bees' house v queens' house). Both knockers stay all series (CUP.oppK).
+const AWAYOF={nachos:'killscreen', killscreen:'nachos', bees:'throne', throne:'bees'};   // Joe 1129: the two neutral tables pair (white v green both)
+function homeAway(h,g){ return (g===0||g===1||g===4||g===6)?h:AWAYOF[h]; }
+function pbVenue(g){ return homeAway('nachos',g); }
+function rivalryHome(){ if(P1PICK&&AWAYOF[tbl]) return tbl; if(P1PICK&&CURK.a==='queens') return 'queens'; if(P1PICK&&CURK.a==='bees') return 'bee';
   return (tbl==='queens'||tbl==='bee')?tbl:'bee'; }
 function seriesTable(){ const v=RAISE[CUP.variant];
-  if(CUP.variant==='standard'&&CUP.win===3&&CUP.loss===3) return 'nachos';   // GAME 7 decider climaxes on THE HIGH TABLE
+  if(CUP.variant==='standard'&&CUP.win===3&&CUP.loss===3&&!(CUP.home&&AWAYOF[CUP.home])) return 'nachos';   // a HOME-TABLE series plays game 7 at home instead   // GAME 7 decider climaxes on THE HIGH TABLE
   // BRAND LOCK (Joe 2026-10-14: no queens knocker on the bees side): wearing a TEAM knocker, the series stays at YOUR end of the
   //   Rivalry (bees = bee end, queens = crown end); a neutral skin still tours both ends.
   // SAME END, SAME KNOCKER (Joe 1128): a 1P Rivalry series never swaps ends. The player stays on the END the series
   //   started on (bees = bee end, queens = crown end; a neutral skin keeps the end it began at) and keeps the picked
   //   knocker all series; the CPU holds the other end in that end's contrast knocker (applyTablePair).
-  if(CUP.variant==='standard'&&!twoP&&!CAB2){ if(!CUP.home) CUP.home=rivalryHome(); if(CUP.home==='nachos') return pbVenue(CUP.win+CUP.loss); return CUP.home; }
+  if(CUP.variant==='standard'&&!twoP&&!CAB2){ if(!CUP.home) CUP.home=rivalryHome(); if(AWAYOF[CUP.home]) return homeAway(CUP.home,CUP.win+CUP.loss); return CUP.home; }
   return v.route[(CUP.win+CUP.loss)%v.route.length]; }
 let CUP={ on:Q.has('cup')||Q.has('raiseit'), variant:(Q.get('raiseit')||'standard'), win:0, loss:0, inPlayoff:false, playoff:null };
 if(!RAISE[CUP.variant]) CUP.variant='standard';
@@ -921,7 +930,7 @@ function pairOpp(pair,a){ const A=(a==='white'?'house':a);
 function applyTablePair(name){ const pair=TABLE_PAIR[name]; if(!pair||CAB2) return;
   if(twoP && (Q.get('p1knock')||Q.get('p2knock'))) return;                    // per-player 2P picks own both ends
   const a=P1PICK?CURK.a:pair[0], team=P1PICK?CURK.team:(KTEAM[a]||'bees');
-  const o=(P1PICK&&a==='house')?'turf':pairOpp(pair,a); setMatchKnockers(a, team, o, true);   // Joe 1129: the white HOUSE player keeps the green CPU on the Rivalry (away games)
+  const o=(P1PICK&&CUP.on&&CUP.oppK)?CUP.oppK:((P1PICK&&(a==='house'||a==='white'))?'turf':pairOpp(pair,a)); setMatchKnockers(a, team, o, true);   // Joe 1129: both knockers hold all series (CUP.oppK = the CPU's game-1 knocker)   // Joe 1129: the white HOUSE player keeps the green CPU on the Rivalry (away games)
   if(pair[0]===pair[1] && KTEAM[o]===team) OTEAM=team; }   // mirror tables (Honey Hole bees v bees, Throne queens v queens): the opponent keeps its real team
 function setMatchKnockers(p1key,p1team,p2key,_fromTable){ var a=KSPR[p1key]?p1key:'turf', b=KSPR[p2key]?p2key:oppKnock(a);
   if(!_fromTable){ CURK={a:a, team:p1team||(a==='queens'?'queens':'bees')}; }   // p2key omitted -> contrast of P1
@@ -2522,9 +2531,10 @@ function draw(){
 /* ---- input ---- */
 const hint=document.getElementById('hint'); let hintT=setTimeout(()=>hint.classList.add('gone'),6000);
 if(CAB2==='p2'){ hint.classList.add('gone'); clearTimeout(hintT); }   // P2 client mirrors the host + never runs startMatch(), so the intro hint never self-hid there — kill it outright (the host screen shows the one hint).
-function applySeries(){ estAd=null; if(CUP.win+CUP.loss===0) CUP.home=null;   // a fresh series re-reads its home end   // series games show the plain VENUE establish (no stale edition ad)
+function applySeries(){ estAd=null; const _fresh=(CUP.win+CUP.loss===0); if(_fresh){ CUP.home=null; CUP.oppK=null; }   // a fresh series re-reads its home end   // series games show the plain VENUE establish (no stale edition ad)
   const tb=CAMP?CAMP_RUNGS[Math.min(3,campCleared)].tbl:((CAB2||twoP)?tbl:seriesTable());   // CAMPAIGN pins the venue to the rung; ANY 2-PLAYER VS (2-screen cab OR single-screen side-by-side) stays on the table you picked in the menu; only 1P (vs CPU) Raise It tours the rivalry ends per game
   if(!CAB2) setTable(tb);
+  if(_fresh&&P1PICK&&!twoP&&!CAB2) CUP.oppK=FARK;   // the CPU keeps this knocker all series (home AND away)
   DIFF=Math.min(2,Math.floor((CUP.win+CUP.loss)/2)+(CAMP&&campCleared>=2?1:0));   // rookie -> pro -> all-star across the series; CAMPAIGN floors later tables (Honey Hole on) at PRO so the ladder ramps (no effect in 2-player — there's no CPU)
   const climax=(tb==='nachos'); TARGET=climax?7:5;     // High Table games go to 7; series games to 5 (keeps a best-of-7 moving)
   pendBanner=RAISE[CUP.variant].name+' · GAME '+(CUP.win+CUP.loss+1)+'  ('+CUP.win+'–'+CUP.loss+')'+(climax?' · THE HIGH TABLE':''); pendBannerD=1.6; }   // ARMED — shows once the establishing beat clears (see estT lifecycle), so the GAME number reads clear of GET READY
@@ -2625,7 +2635,7 @@ function seriesLog(won){ const n=CUP.win+CUP.loss; if(CUP.hist.length!==n) CUP.h
 const SB_SHORT={bee:'BEES END',queens:'QUEENS END',bees:'HONEY HOLE',throne:'THRONE ROOM',nachos:'HIGH TABLE',killscreen:'KILLSCREEN'};
 const SB_DIFF=['ROOKIE','PRO','ALL-STAR'];
 function seriesVenue(k){ if(CAMP) return CAMP_RUNGS[Math.min(3,campCleared)].tbl; if(CAB2||twoP) return tbl;
-  const v=RAISE[CUP.variant]; if(CUP.variant==='standard' && k===6) return 'nachos'; if(CUP.variant==='standard'){ const h=CUP.home||rivalryHome(); return h==='nachos'?pbVenue(k):h; } return v.route[k%v.route.length]; }
+  const v=RAISE[CUP.variant]; if(CUP.variant==='standard'){ const h=CUP.home||rivalryHome(); if(AWAYOF[h]) return homeAway(h,k); return k===6?'nachos':h; } return v.route[k%v.route.length]; }
 function drawSeriesBoard(won){
   const played=CUP.hist.slice(0,CUP.win+CUP.loss), cur={won:won,n:scoreN,f:scoreF,t:tbl,cur:true};
   const games=CUP.inPlayoff?played:played.concat([cur]);
@@ -2677,10 +2687,11 @@ function winPress(){ msgT=0; msg2T=0;   // the old '<X> WINS' never lingers onto
       if(!twoP) recEmit({t:'series',won:false,w:CUP.win,l:CUP.loss,twoP:false,variant:CAMP?'campaign':CUP.variant,tbl});
       if(CAMP){ campLoseSeries(); return; }                                    // CAMPAIGN: series lost -> run the same rung back
       if(twoP){ champTeam=OTEAM; champUnlock=null; champUnlockKey=null; state='champion'; champT=0; msgT=0; msg2T=0; victoryCue(champTeam); return; }   // 2P: P2 / far takes the series
+      if(SHELL||HOMEURL||HYSCORE){ backToMenu(); return; }                   // console / home / quarter-eater: their own picker (or the attract)
       resetSeries(); CUP.on=true; goSelect(); return; }                         // Joe 1129: 1P eliminated -> the score screen, then PUSH = back to the TABLE PICKER (arcade game over; RAISE IT stays the mode)
     else { applySeries(); startMatch(); return; } }
   startMatch(); }
-function resetSeries(){ CUP.hist=[]; CUP.home=null; CUP.on=false; CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; champUnlock=null; champUnlockKey=null; champTeam=null; champBonus=null; champT=0; TARGET=7; pendBanner=null; }   // drop any armed series banner too
+function resetSeries(){ CUP.hist=[]; CUP.home=null; CUP.oppK=null; CUP.on=false; CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; champUnlock=null; champUnlockKey=null; champTeam=null; champBonus=null; champT=0; TARGET=7; pendBanner=null; }   // drop any armed series banner too
 // ===== IN-GAME SELECT (breakaway-style canvas cycle-menu — replaces the DOM card menu) =====
 //   TITLE -> push BLAST -> SELECT (cycle the venue/mode on the canvas with the stick) -> push BLAST -> game.
 //   ?go / ?demo / ?cab2 boot straight in (DIRECT). ?jail unlocks the full venue list incl. the away-games.
@@ -2712,8 +2723,8 @@ const SELALL=[
   {tbl:'bees',   name:'BEE AFRAID',     knock:'queens', team:'queens', jail:true, tag:'QUEENS @ THE HONEY HOLE'},
   {tbl:'throne', name:'QUEENS RANSOM',  knock:'bees',   team:'bees',   jail:true, tag:'BEES @ THE THRONE ROOM'},
   {tbl:'killscreen', name:'CASTLE KILLSCREEN', knock:'house', team:'bees', bonus:true, tag:'BONUS · CASTLE KILLSCREEN'} ];   // secret bonus table — shows in jail, or in arcade once UNLOCKED.killscreen (beat THE HIGH TABLE)
-let SELLIST=SELALL.filter(s=>(SELJAIL||!s.jail)&&!s.sideOnly&&(!s.bonus||SELJAIL||UNLOCKED.killscreen));
-function rebuildSelList(){ SELLIST=SELALL.filter(s=>(SELJAIL||QA_SELALL||!s.jail)&&(QA_SELALL||!s.sideOnly)&&(!s.bonus||SELJAIL||UNLOCKED.killscreen)); if(selIdx>=SELLIST.length)selIdx=0; }   // re-run when a bonus table unlocks mid-run so the arcade SELECT surfaces it
+let SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||!s.jail)&&!s.sideOnly&&(!s.bonus||SELJAIL||UNLOCKED.killscreen));
+function rebuildSelList(){ SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||QA_SELALL||!s.jail)&&(QA_SELALL||!s.sideOnly)&&(!s.bonus||SELJAIL||UNLOCKED.killscreen)); if(selIdx>=SELLIST.length)selIdx=0; }   // re-run when a bonus table unlocks mid-run so the arcade SELECT surfaces it
 const SELK={bees:'knocker_yellow',queens:'knocker_purple',house:'knocker_white',ice:'knocker_blue',turf:'knocker_green'};
 let selIdx=0;
 // SIDE BEAT (Joe 1129): the Rivalry row asks BEES or QUEENS before the puck (◄► picks, BLAST confirms, ↕ backs out). Each side shows
@@ -2766,7 +2777,7 @@ function drawConfig(){ const u=Math.min(VW,VH), cx=VW/2, t=clock; ctx.clearRect(
   if(IMG.carpet){ const ir=IMG.carpet.width/IMG.carpet.height,br=VW/VH; let dw,dh,dx,dy; if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;} ctx.drawImage(IMG.carpet,dx,dy,dw,dh); } else { ctx.fillStyle='#0a0618'; ctx.fillRect(0,0,VW,VH); }
   ctx.save(); ctx.textAlign='center';
   ctx.fillStyle='#ffd23f'; ctx.shadowColor='#ff7a1a'; ctx.shadowBlur=16; ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`; ctx.fillText('CUSTOM MATCH · JAILBREAK', cx, VH*0.13);
-  const vNote=(CUP.on&&!TIMED)?(CUP.variant==='hightable'?' (THE SERIES PLAYS HERE)':' (THE SERIES PICKS)'):'';
+  const vNote=(CUP.on&&!TIMED)?(CUP.variant==='hightable'?' (THE SERIES PLAYS HERE)':(CUP.variant==='standard'?' (YOUR HOME TABLE)':' (THE SERIES PICKS)')):'';
   const rows=[['MODE',cfgModeName()],['VENUE',CFG_VENUES[cfgV].name+vNote],['PUCK',CFG_PUCKS[cfgP].n],['KNOCKER',CFG_KNOCKS[cfgK].n]];
   for(let i=0;i<4;i++){ const y=VH*(0.27+i*0.11), active=(i===cfgRow);
     ctx.globalAlpha=1; ctx.fillStyle=active?'#27f6ff':'#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.022)}px "Helvetica Neue",Arial`; ctx.fillText(rows[i][0], cx, y-VH*0.028);
