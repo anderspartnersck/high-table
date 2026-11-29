@@ -401,10 +401,14 @@ const SFX=(()=>{ const lib={},names=['slap','bomb','wave_off','bees_goal','queen
     if(sfxLast[n]!=null&&clock-sfxLast[n]<0.05)return; sfxLast[n]=clock; try{const c=s.cloneNode();c.volume=(v==null?0.6:v)*M;c.play();}catch(e){}}
   function actx(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}return ac;}
   function resume(){const c=actx();if(c&&c.state==='suspended')c.resume();}
-  function noise(dur,f0,f1,peak,type){const c=actx();if(!c)return;const t=c.currentTime,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.Q.value=0.6;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak*M,t+0.1);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+dur);}
-  function tone(f0,f1,t0,a,d,peak,type){const c=actx();if(!c||!c.createOscillator)return;try{const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t0);if(f1!=null)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t0+a+d);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*M),t0+a);g.gain.exponentialRampToValueAtTime(0.0001,t0+a+d);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+a+d+0.05);}catch(e){}}
+  // PHONE 1129 (Joe: "the audio is a cacophony on the phone, lots of cues and sfx play when you click"): a phone's AudioContext stays
+  //   SUSPENDED until the first tap, and every synth sound scheduled meanwhile (the boot ident's hits, bee/queen stings, clacks) was
+  //   QUEUED on its frozen clock -- the first tap released them all at once. live() = the context only while it is RUNNING.
+  function live(){const c=actx();return (c&&c.state==='running')?c:null;}
+  function noise(dur,f0,f1,peak,type){const c=live();if(!c)return;const t=c.currentTime,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.Q.value=0.6;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak*M,t+0.1);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+dur);}
+  function tone(f0,f1,t0,a,d,peak,type){const c=live();if(!c||!c.createOscillator)return;try{const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t0);if(f1!=null)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t0+a+d);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*M),t0+a);g.gain.exponentialRampToValueAtTime(0.0001,t0+a+d);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+a+d+0.05);}catch(e){}}
   // BEES = buzz + sting (short, prickly). QUEENS = angelic HAAA + low WOOOM (radiant).
-  function bee(pw){const c=actx();if(!c||!c.createOscillator)return; if(sfxLast.bee!=null&&clock-sfxLast.bee<0.04)return; sfxLast.bee=clock; const t=c.currentTime,p=pw==null?0.6:pw;
+  function bee(pw){const c=live();if(!c||!c.createOscillator)return; if(sfxLast.bee!=null&&clock-sfxLast.bee<0.04)return; sfxLast.bee=clock; const t=c.currentTime,p=pw==null?0.6:pw;
    try{
     const o=c.createOscillator(),g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
     o.type='sawtooth';o.frequency.setValueAtTime(150+p*70,t); lfo.type='sine';lfo.frequency.value=44;lg.gain.value=10;lfo.connect(lg).connect(o.frequency);   // LFO depth 24->10: less "womp" warble
@@ -412,13 +416,13 @@ const SFX=(()=>{ const lib={},names=['slap','bomb','wave_off','bees_goal','queen
     o.connect(g).connect(c.destination);o.start(t);o.stop(t+0.16);lfo.start(t);lfo.stop(t+0.16);
     tone(1500,520,t+0.02,0.004,0.05,0.1,'square');
    }catch(e){} }
-  function queen(pw){const c=actx();if(!c||!c.createOscillator)return; if(sfxLast.queen!=null&&clock-sfxLast.queen<0.05)return; sfxLast.queen=clock; const t=c.currentTime,p=pw==null?0.6:pw;
+  function queen(pw){const c=live();if(!c||!c.createOscillator)return; if(sfxLast.queen!=null&&clock-sfxLast.queen<0.05)return; sfxLast.queen=clock; const t=c.currentTime,p=pw==null?0.6:pw;
     [392,494,587,784].forEach((f,i)=>tone(f,f,t,0.09,0.5,Math.min(0.09,0.04+p*0.04)*(i<3?1:0.5),'sine'));
     tone(90,64,t,0.06,0.42,Math.min(0.06,0.03+p*0.025),'sine'); }   // the low sub-bass = the "womp"; raised 70->90Hz, gain ~halved, shorter (0.62->0.42) so it reads as a queens accent, not a WOMP
   return {resume, bee, queen, setVol(x){ M=Q.has('mute')?0:0.55*x; },   // UI-AUDIT 1110: the pause menu's SOUND rows (this visit only)
     hit(power){play('slap',Math.min(0.7,0.25+power*0.6)); if(power>0.7)play('bomb',0.4);},
     wall(p){play('slap',Math.min(0.3,0.1+(p||0)*0.2));},
-    clack(p){ const c=actx(); if(!c||!c.createBuffer)return; try{ const t=c.currentTime,dur=0.04,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);   // subtle air-hockey CLACK — short bandpassed noise transient, scales w/ impact (replaces the rail "pound")
+    clack(p){ const c=live(); if(!c||!c.createBuffer)return; try{ const t=c.currentTime,dur=0.04,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);   // subtle air-hockey CLACK — short bandpassed noise transient, scales w/ impact (replaces the rail "pound")
       for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.5);
       const s=c.createBufferSource();s.buffer=b;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1250+(p||0)*1500;bp.Q.value=1.1;
       const g=c.createGain();g.gain.value=Math.min(0.4,0.05+(p||0)*0.34)*M;s.connect(bp).connect(g).connect(c.destination);s.start(t);s.stop(t+dur);}catch(e){} },
@@ -433,7 +437,7 @@ const SFX=(()=>{ const lib={},names=['slap','bomb','wave_off','bees_goal','queen
     psel(){play('player_select',0.62);},       // SOLO — a venue selection sting
     mconf(){play('mode_confirm',0.72);},       // SOLO — confirmed -> dropping into the game
     msel(){play('mode_select',0.62);},         // SOLO — cycling the MODE chip (EXHIBITION / RAISE IT / CASTLE RULES)
-    modeblip(up){ const c=actx(); if(!c||!c.createOscillator)return; try{ const t=c.currentTime,o=c.createOscillator(),g=c.createGain();   // SYNTH indicator bleep for the ↕ MODE toggle (Suck-Up-DEFCON style) — a signal, NOT a music cue: leaves the bed untouched
+    modeblip(up){ const c=live(); if(!c||!c.createOscillator)return; try{ const t=c.currentTime,o=c.createOscillator(),g=c.createGain();   // SYNTH indicator bleep for the ↕ MODE toggle (Suck-Up-DEFCON style) — a signal, NOT a music cue: leaves the bed untouched
       o.type='square'; const f0=up?520:460, f1=up?880:300; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+0.09);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.15*M,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+0.15);
       o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.16); }catch(e){} },
@@ -1993,7 +1997,7 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   ctx.fillText('◄',VW*0.15,VH*0.5); ctx.fillText('►',VW*0.85,VH*0.5);
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*0.088,VW*0.64); ctx.fillText(s.name,VW/2,VH*0.5);
   if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*0.03,VW*0.7); ctx.fillText(s.tag,VW/2,VH*0.58); }
-  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+'   (C / ↕ STICK)'; fitFont(mc,800,VH*0.03,VW*0.9); ctx.fillText(mc,VW/2,VH*0.66); }
+  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TMODE?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*0.03,VW*0.9); ctx.fillText(mc,VW/2,VH*0.66); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText((selIdx+1)+' / '+SELLIST.length,VW/2,VH*0.72);
   if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?'◄ PICK YOUR SIDE ►   ·   PUSH BLAST':'◄ STICK ►   ·   PUSH BLAST TO PLAY',VW/2,VH*0.82); }
   ctx.restore(); }
@@ -2925,10 +2929,17 @@ if(PLOCK){
 }
 let steerId=null;   // the finger that steers = the first one that landed on the table; others are ignored until it lifts
 function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier===steerId) return list[i]; } return null; }
-cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap(t0.clientX,t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='config'||state==='select'){ const t0=e.changedTouches[0]; menuTap(t0.clientX,t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap(t0.clientX,t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:t0.clientX,y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
+if(state==='config'){ const t0=e.changedTouches[0]; menuTap(t0.clientX,t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
 begin();if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer(t.clientX,t.clientY);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer(t.clientX,t.clientY);},{passive:false});
 ['touchend','touchcancel'].forEach(ev=>cv.addEventListener(ev,e=>{ if(steerTouch(e.changedTouches)) steerId=null; }));
+// PHONE PICKER (Joe 1129: "I dont see a digital stick ... so I cant enact C or up/down stick to enable the raise it mode"): a vertical
+//   SWIPE is the stick's ↕ (the table beat cycles EXHIBITION / RAISE IT / CASTLE RULES; the side + puck beats back out); a tap is a tap.
+let selSwipe=null;
+cv.addEventListener('touchend',e=>{ if(state!=='select'||!selSwipe) { selSwipe=null; return; } e.preventDefault(); const t=e.changedTouches[0], dx=t.clientX-selSwipe.x, dy=t.clientY-selSwipe.y, s0=selSwipe; selSwipe=null;
+  if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.2){ if(selPhase!=='venue') selBack(); else if(!CAMP) engineCycleMode(); return; }
+  menuTap(s0.x,s0.y); },{passive:false});
 addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==='Shift')keyShift=true;keys[e.key]=true;
   if(TUNE){ let t=true;
     if(e.key==='[')GLIDE.accel=Math.max(20,GLIDE.accel-10); else if(e.key===']')GLIDE.accel+=10;
