@@ -57,12 +57,6 @@
   .m-go{ margin-top:3vh; letter-spacing:.3em; font-weight:800; font-size:clamp(13px,2.2vw,20px);
     color:#fff; animation:blink 1.1s steps(2,end) infinite; }
   @keyframes blink{ 50%{ opacity:.25 } }
-  /* CPU TIER on the title (1123): the m-sub gold lettering, no box — ◄ ► (or 1 2 3) cycles ROOKIE / PRO / ALL-STAR */
-  .m-tier{ margin-top:1.6vh; letter-spacing:.3em; font-weight:800; font-size:clamp(11px,1.7vw,16px); color:#cfe6ff;
-    text-shadow:0 0 14px rgba(39,246,255,.45); user-select:none; }
-  .m-tier b{ cursor:pointer; padding:0 .7em; color:#27f6ff; }
-  .m-tier b:hover{ color:#fff; text-shadow:0 0 16px #27f6ff; }
-  .m-tier span{ display:inline-block; min-width:8.5em; color:#ffcf2a; text-shadow:0 0 16px rgba(255,174,0,.6); }
   .page h2{ letter-spacing:.28em; font-weight:800; font-size:clamp(16px,3vw,30px);
     margin-bottom:3vh; text-shadow:0 0 18px rgba(0,0,0,.9); }
   .m-grid{ display:flex; flex-wrap:wrap; gap:clamp(10px,2vw,22px); justify-content:center; align-items:flex-end; }
@@ -125,8 +119,8 @@
 <div id="hint">move to steer your knocker · score in the far goal</div>
 <div id="drop">drop to set table backdrop</div>
 
+<script src="lib/mediavol.js?v=1"></script>   <!-- 1128: phones (iOS) ignore <audio>.volume; route it through Web Audio there. Before any Audio is made -->
 <script src="lib/store.js?v=1"></script>
-<script src="lib/cabinet.js?v=1"></script>
 <script src="lib/rink-geo.js"></script>
 <script src="lib/catalog.js?v=2"></script>
 <script src="lib/attract.js?v=1"></script>
@@ -139,7 +133,6 @@
   <div id="m-title" class="page">
     <img id="m-logo" src="sprites/title_high_table.png" alt="ONE-TIMER: THE HIGH TABLE">
     <div class="m-sub">TO-GO · POINT &amp; SHOOT</div>
-    <div class="m-tier" id="m-tier">CPU<b data-d="-1">◄</b><span id="m-tiern">PRO</span><b data-d="1">►</b></div>
     <div class="m-go">PRESS TO START</div>
     <div id="m-cstatus" style="margin-top:18px"></div>
   </div>
@@ -164,10 +157,7 @@
 
 /* ----- ART HOOKS — any table works here; pick with ?table= (nachos|rivalry|throne|throneuv|killscreen) -- */
 const _TBL={nachos:'table_nachos_top_land',rivalry:'table_rivalry_bg',bees:'table_bees_bg',throne:'table_throne_bg',throneuv:'table_throne_uv',killscreen:'table_killscreen_top'};
-// ?table= also takes the SIDE game's names (lib/catalog.js RINKS_SIDE): 'queens' / 'bee' are the two ENDS of THE RIVALRY there
-//   -> the top-down rivalry table (its end follows P1's knocker, BGFLIP). Was: unknown -> the NACHOS painting at boot + RINKS_TOP[0]
-//   (1125 review). Aliased HERE so the boot art, the trace and the launched rink all agree (a late boot-bg load overwrote the plate).
-const _tbl=(t=>({queens:'rivalry',bee:'rivalry'})[t]||t)(new URLSearchParams(location.search).get('table')||'nachos');
+const _tbl=new URLSearchParams(location.search).get('table')||'nachos';
 // THE DRAWN TABLE (Joe 2026-10-14: "use the full look of the image while limiting the play area; the puck disappears into
 //   the goal lines as if sliding under those plastic pieces"). Each table plays on the art Joe TRACED in RINK LAB
 //   (lib/rink-geo.js corners / goalHalf / goalAxis / centerV) — the whole render is shown, the logical field (a 0..2 x b 0..1,
@@ -389,10 +379,6 @@ const fx=[];
 // colour celebration sprite, possession aura) is OFF — rebuild juice from the CONTACT ANIMATION itself.
 // The only kept "fx" is the GRAYSCALE strike-ghost (strikes[]). Flip FXBLOOM=true to restore the bloom.
 const FXBLOOM=false;
-// HT 1127 (review fix 1): the 1125 goal light from the SCORED MOUTH has its own switch. FXBLOOM (off since 1116) used to gate
-//   it too, so bigFlash() returned before setting it and the mouth light never drew. The bloom (rings, sparks, celebration
-//   sprite) stays OFF; only the mouth light is on. Render only: it reads the puck's end, never writes sim state.
-const MOUTHLIGHT=true;
 const motes=[];
 for(let i=0;i<46;i++) motes.push({a:Math.random()*2, b:Math.random(), s:.12+Math.random()*.5, ph:Math.random()*6.28});
 
@@ -485,65 +471,26 @@ window.addEventListener('drop',e=>{
 });
 
 /* ----- simulation ---------------------------------------------------------- */
-// CPU TIERS (1123, Q3745): the top-down CPU gets the SIDE game's three levels, by the same names and the same ?diff=0..2.
-//   ease  = how hard it chases its spot (your pointer follows at 24; the old untiered CPU was 8.5 and lost 100% to the simplest bot)
-//   lead  = seconds it reads the puck AHEAD (walls folded in)
-//   shots = 0 straight down the middle · 1 + the mouth corner your mallet leaves open · 2 + bank shots off a side rail
-//   read  = on defence, how far it shades toward where YOUR mallet's line through the puck points at its goal (0 = sits centre)
-//   wrap  = when it's caught upfield of the puck it circles round goal-side instead of driving through it at its own net
-//   The tier is picked on the title (◄ ► / 1 2 3, same keys as the side game). Gate: tools/_qa/td_tiers.mjs
-let DIFF=1; { const _d=new URLSearchParams(location.search).get('diff'); if(_d!=null&&_d!=='') DIFF=Math.max(0,Math.min(2,(+_d)|0)); }
-const TDCPU=[{n:'ROOKIE',  ease:4.8,lead:0.00,shots:0,read:0.00,wrap:0,wind:0.20},
-             {n:'PRO',     ease:6,lead:0.04,shots:1,read:0.45,wrap:1,wind:0.20},
-             {n:'ALL-STAR',ease:7,lead:0.08,shots:2,read:0.80,wrap:1,wind:0.22}];
-function foldB(v){ const lo=PR, w=B_MAX-2*PR; let x=(v-lo)%(2*w); if(x<0)x+=2*w; return lo+(x>w?2*w-x:x); }   // a straight-line puck path folded off the side rails
-function cpuSpot(k){   // the CPU's target spot, worked in its OWN frame: u = distance out from its goal line (0..2), v = across
-  const D=TDCPU[DIFF], dir=(k===yk)?1:-1, U=(a)=>(k===yk)?a:2-a, opp=(k===yk)?pk:yk;
-  const pu=U(puck.a), pv=puck.b, vu=puck.va*dir, vv=puck.vb;
-  const lu=pu, lv=pv;
-  const onMyHalf=pu<1.0, loose=Math.abs(puck.a-1.0)<0.14 && Math.hypot(puck.va,puck.vb)<0.85;   // neutral drop at centre → DASH for it
-  let su, sv;
-  if((onMyHalf||loose) && (GAME.state==='play'||GAME.state==='attract')){
-    // THE SHOT: ROOKIE goes straight down the middle; PRO picks the mouth corner your mallet leaves open; ALL-STAR also
-    //   banks it off a side rail. Each candidate is scored by how far its path passes from YOUR mallet where you stand.
-    const ou=U(opp.a), ov=opp.b, c=GOAL*0.6, T=[0.5];
-    if(D.shots>=1) T.push(0.5-c,0.5+c);
-    if(D.shots>=2) T.push(2*PR-(0.5-c),2*PR-(0.5+c),2*(B_MAX-PR)-(0.5-c),2*(B_MAX-PR)-(0.5+c));
-    let gv=0.5, best=-1;
-    for(const tv of T){ const f=Math.max(0,Math.min(1,(ou-lu)/Math.max(0.05,2-lu))), cl=Math.abs(foldB(lv+(tv-lv)*f)-ov)+(tv===0.5?0.01:0);
-      if(cl>best){ best=cl; gv=tv; } }
-    let dx=2-lu, dy=gv-lv; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l;
-    const ku=U(k.a), kv=k.b, R0=KR+PR+0.03, along=(ku-lu)*dx+(kv-lv)*dy, perp=Math.abs(-(ku-lu)*dy+(kv-lv)*dx);
-    if(!D.wrap){ su=lu-dx*0.05; sv=lv-dy*0.05; }                  // ROOKIE: the old chase, 0.05 behind the puck, straight through it
-    else if(ku>pu-0.04){                                           // upfield of the puck: come ROUND it (never back through it at my own net)
-      let side=(kv<pv)?-1:1; if(pv+side*R0<PR+KR || pv+side*R0>B_MAX-PR-KR) side=-side;
-      if(Math.abs(kv-pv)<R0*0.95){ su=ku; sv=pv+side*R0; }          //   step aside first
-      else { su=pu-0.10; sv=pv+side*R0; } }                        //   then drop goal-side
-    else if(along<-0.08 && perp<0.06){ su=lu+dx*0.12; sv=lv+dy*0.12; }   // lined up behind it: STRIKE through, toward the aim point
-    else { su=lu-dx*D.wind; sv=lv-dy*D.wind; }                    // line up: set the mallet back on the shot line (the wind-up)
-    su=Math.max(KR+0.02,su);
-  } else {
-    su=0.45; sv=0.5;
-    if(D.read>0 && GAME.state==='play'){ const ou=U(opp.a), ov=opp.b, qu=pu+vu*D.lead, qv=foldB(pv+vv*D.lead); let hv=0.5;   // LEAD: read the puck where it WILL be
-      if(vu<-0.4){ hv=foldB(qv+vv*(qu-su)/(-vu)); }                 // a shot on the way: where it crosses my line
-      else if(ou>qu+0.02){ hv=qv+(qv-ov)*(qu-su)/(ou-qu); }         // your mallet's line through the puck, run on to my line
-      hv=Math.max(0.5-GOAL*1.6,Math.min(0.5+GOAL*1.6,hv)); sv=0.5+(hv-0.5)*D.read; }
-  }
-  return [(k===yk)?su:2-su, sv];
-}
 function driveKnocker(k, dt){
   let tx=null,ty=null,bestd=9;
   for(const p of pointers.values()){ if(p.k!==k) continue; const d=Math.hypot(p.a-k.a,p.b-k.b); if(d<bestd){bestd=d;tx=p.a;ty=p.b;} }
   const aiMode = (tx===null) && (k===pk || GAME.state==='attract' || DEMO);
   if(tx===null){
-    if(aiMode){ [tx,ty]=cpuSpot(k); }
-    else { tx=k.a; ty=k.b; }     // player idle: rest in place (was k.pa/k.pb = the spawn spot, so lifting a finger snapped the knocker home; QA 2026-11-02)
+    if(aiMode){
+      const home = (k===yk)?0.45:1.55;
+      const onMyHalf = (k===yk)? puck.a<1.0 : puck.a>1.0;
+      const loose = Math.abs(puck.a-1.0)<0.14 && Math.hypot(puck.va,puck.vb)<0.85;   // neutral drop at centre → DASH for it
+      if((onMyHalf||loose) && (GAME.state==='play'||GAME.state==='attract')){
+        tx = (k===yk)? Math.max(KR+0.02, puck.a-0.05) : Math.min(2-KR-0.02, puck.a+0.05);
+        ty = puck.b;
+      } else { tx=home; ty=0.5; }
+    } else { tx=k.a; ty=k.b; }     // player idle: rest in place (was k.pa/k.pb = the spawn spot, so lifting a finger snapped the knocker home; QA 2026-11-02)
   }
   const KRC=KR*1.04;                                     // the drawn top-down knocker is ~1.03 KR wide: clamp the FOOTPRINT, not just the centre, inside the painted surface
   const loA = (k===yk)? KRC : 1.0;   const hiA = (k===yk)? 1.0 : 2-KRC;
   tx=Math.max(loA, Math.min(hiA, tx));
   ty=Math.max(KRC, Math.min(B_MAX-KRC, ty));
-  const ease = aiMode ? TDCPU[DIFF].ease : 24;
+  const ease = aiMode ? 8.5 : 24;
   const na=k.a+(tx-k.a)*Math.min(1,ease*dt);
   const nb=k.b+(ty-k.b)*Math.min(1,ease*dt);
   k.va=(na-k.a)/dt; k.vb=(nb-k.b)/dt; k.a=na; k.b=nb;
@@ -592,7 +539,7 @@ function detectBreakaway(){
   if(threatened && sp>2.0){
     const dd=Math.hypot(puck.a-defender.a, puck.b-defender.b);
     const beaten = (threatened==='Y') ? (defender.a<=puck.a) : (defender.a>=puck.a);
-    if(dd>0.45 || beaten){ GAME.breakaway=0.5; }   // 1124 Joe: no BREAKAWAY word in top-down (you see the whole chase; the word covered the puck)
+    if(dd>0.45 || beaten){ if(GAME.breakaway<=0) banner('BREAKAWAY','#ffffff',0.8); GAME.breakaway=0.5; }
   }
 }
 
@@ -704,17 +651,9 @@ function burst(a,b,col,scale){ if(!FXBLOOM)return; fx.push({a,b,col,t:0,life:.45
 function saveFX(a,b){ if(!FXBLOOM)return; fx.push({a,b,col:'#bfefff',t:0,life:.5,r0:KR*.5,r1:KR*4,kind:'ring'});
   for(let i=0;i<10;i++){ const ang=Math.random()*6.28, s=1+Math.random()*2; fx.push({a,b,col:'#dff6ff',t:0,life:.5,kind:'spark',va:Math.cos(ang)*s,vb:Math.sin(ang)*s}); } }
 let flash={col:null,t:0};
-function bigFlash(col){ if(MOUTHLIGHT||FXBLOOM) flash={col:(/^#[0-9a-f]{6}$/i.test(col)?col:'#ffffff'),t0:performance.now(),a:(puck.a>A_MAX/2?A_MAX:0)}; if(!FXBLOOM)return; for(let i=0;i<22;i++){ const ang=Math.random()*6.28, sp=1+Math.random()*2.6; fx.push({a:1,b:.5,col,t:0,life:.7,kind:'spark',va:Math.cos(ang)*sp,vb:Math.sin(ang)*sp*.5}); } }
+function bigFlash(col){ if(!FXBLOOM)return; flash={col,t:0}; for(let i=0;i<22;i++){ const ang=Math.random()*6.28, sp=1+Math.random()*2.6; fx.push({a:1,b:.5,col,t:0,life:.7,kind:'spark',va:Math.cos(ang)*sp,vb:Math.sin(ang)*sp*.5}); } }
 
 /* ----- render helpers ------------------------------------------------------ */
-// the BREAKAWAY seam glow, painted once (HT 1127): a pale core in a soft magenta falloff, ends feathered; stretched along the line
-let SEAMSPR=null;
-function seamSprite(){ if(SEAMSPR) return SEAMSPR; const W=40, H=512, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
-  const gr=g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'rgba(255,55,199,0)'); gr.addColorStop(0.34,'rgba(255,55,199,.22)'); gr.addColorStop(0.46,'rgba(255,120,215,.75)');
-  gr.addColorStop(0.5,'rgba(255,225,245,.95)'); gr.addColorStop(0.54,'rgba(255,120,215,.75)'); gr.addColorStop(0.66,'rgba(255,55,199,.22)'); gr.addColorStop(1,'rgba(255,55,199,0)');
-  g.fillStyle=gr; g.fillRect(0,0,W,H);
-  const m=g.createLinearGradient(0,0,0,H); m.addColorStop(0,'rgba(0,0,0,0)'); m.addColorStop(0.06,'#000'); m.addColorStop(0.94,'#000'); m.addColorStop(1,'rgba(0,0,0,0)');
-  g.globalCompositeOperation='destination-in'; g.fillStyle=m; g.fillRect(0,0,W,H); return (SEAMSPR=c); }
 function neonRoundRect(x,y,w,h,r,col,lw,blur){ ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=blur; ctx.strokeStyle=col; ctx.lineWidth=lw;
   neonRoundRectPath(x,y,w,h,r); ctx.stroke(); ctx.restore(); }
 function neonRoundRectPath(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
@@ -726,21 +665,6 @@ function neonCircle(a,b,rad,col,lw,blur,fill){ const c=S(a,b);
   ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=blur; ctx.beginPath(); ctx.arc(c[0],c[1],u(rad),0,6.2832);
   if(fill){ ctx.fillStyle=fill; ctx.fill(); } ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.stroke(); ctx.restore(); }
 
-// HT 1124 (Joe: "a visible rectangle on the high table top down mode"): the DRAWN TABLE is CONTAINED (whole render, never
-//   cropped), so at any screen aspect other than the plate's own the render ends in a hard straight edge -- its room/floor
-//   (lamp glows, carpet art) cut off against the purple-glow letterbox = a visible rectangle round the table. Fade the
-//   plate's letterboxed edges into the page colour (#04040a, the body bg) and fill the bars with it: the room dissolves
-//   into the dark instead of stopping. Render only; nothing on the table surface is touched (the fade is ~6% of the plate's
-//   short side, well outside every traced rail/goal).
-function featherPlate(){
-  const BX=ax>0.5, BY=ay>0.5; if(!BX && !BY) return;
-  const f=Math.min(aw,ah)*0.06, C='rgba(4,4,10,', g=(x0,y0,x1,y1)=>{ const q=ctx.createLinearGradient(x0,y0,x1,y1); q.addColorStop(0,C+'1)'); q.addColorStop(1,C+'0)'); return q; };
-  ctx.save(); ctx.fillStyle=C+'1)';
-  if(BX){ ctx.fillRect(0,0,Math.ceil(ax),VH); ctx.fillRect(Math.floor(ax+aw),0,VW,VH);
-    ctx.fillStyle=g(ax,0,ax+f,0); ctx.fillRect(ax,0,f,VH); ctx.fillStyle=g(ax+aw,0,ax+aw-f,0); ctx.fillRect(ax+aw-f,0,f,VH); ctx.fillStyle=C+'1)'; }
-  if(BY){ ctx.fillRect(0,0,VW,Math.ceil(ay)); ctx.fillRect(0,Math.floor(ay+ah),VW,VH);
-    ctx.fillStyle=g(0,ay,0,ay+f); ctx.fillRect(0,ay,VW,f); ctx.fillStyle=g(0,ay+ah,0,ay+ah-f); ctx.fillRect(0,ay+ah-f,VW,f); }
-  ctx.restore(); }
 function draw(time){
   const pulse = 0.78 + 0.22*Math.sin(time*0.0016);
   ctx.clearRect(0,0,VW,VH);
@@ -774,7 +698,6 @@ function draw(time){
   // ---- RINK STRUCTURE (boards + goal mouths) — ALWAYS drawn. The venue table-art bg is a
   //      decorative crest only (no rails / no goal mouths baked in), so without this the boards
   //      are invisible and the whole end reads as a goal. This is the drawn rink. ----
-  if(GEO && IMG.bg) featherPlate();   // HT 1124: no hard plate rectangle in the letterbox
   const blur=18*pulse;
   drawRink(pulse);
   // center-ice line + faceoff rings only when there's NO art bg (the venue art supplies its own)
@@ -790,12 +713,8 @@ function draw(time){
   if(GAME.breakaway>0){
     const k=Math.min(1,GAME.breakaway/0.5);
     ctx.save(); if(GEO&&IMG.bg) surfacePath(); else neonRoundRectPath(bx,by,bw,bh,u(.06)); ctx.clip();
-    ctx.restore();   // 1124 Joe: no dim veil in top-down (it read as an inset rectangle); the lit seam is the only cue
-    // HT 1127 (review fix 10): the seam was a hard #ff37c7 3.5 px stroke with shadowBlur 30 EVERY frame, cutting the painted crown /
-    //   lettering. Now a soft glow strip baked ONCE (seamSprite) laid along the centre line, part-transparent so the art reads through.
-    { const p=S(1,0.04), q=S(1,0.96), L=Math.hypot(q[0]-p[0],q[1]-p[1]), w=Math.max(16,u(0.06)), sp=seamSprite();
-      ctx.save(); ctx.globalAlpha=0.62*Math.max(0.35,k); ctx.translate(p[0],p[1]); ctx.rotate(Math.atan2(q[1]-p[1],q[0]-p[0])-Math.PI/2);
-      ctx.drawImage(sp, -w/2, 0, w, L); ctx.restore(); }
+    ctx.fillStyle='rgba(2,2,8,'+(0.62*k)+')'; ctx.fillRect(0,0,VW,VH); ctx.restore();
+    neonLine(1,0.04,1,0.96,'#ff37c7',3.5,30);   // seam stays lit
   }
 
   // ---- puck trail (tinted by possession) ----
@@ -811,8 +730,6 @@ function draw(time){
   for(const k of [yk,pk]){ const U0=unit; if(GEO&&IMG.bg) unit=localUnit(k.a,k.b); drawKnocker(k, pulse); unit=U0; }   // sized by the ice under it
 
   // ---- first-strike mash-up ghosts ----
-  // HT 1127 (review fix 2): on a drawn table the ghost lives ON the surface (it used to paint over the rail + goal housing)
-  if(GCLIP){ ctx.save(); surfacePath(); ctx.clip(); }
   for(let i=strikes.length-1;i>=0;i--){ const g=strikes[i]; g.t+=0.016;
     const img=STRIKE[g.team], kk=g.t/g.life;
     if(kk>=1 || !img){ strikes.splice(i,1); continue; }
@@ -822,7 +739,6 @@ function draw(time){
     ctx.translate(c[0], c[1]-size*0.18); ctx.scale(g.flip,1);
     ctx.drawImage(img, fr*fw,0,fw,fh, -size/2,-size/2,size,size); ctx.restore();
   }
-  if(GCLIP) ctx.restore();
 
   // ---- goal celebration ghost ----
   for(let i=celes.length-1;i>=0;i--){ const g=celes[i]; g.t+=0.016; const img=CELE[g.team], kk=g.t/g.life;
@@ -848,17 +764,8 @@ function draw(time){
   }
 
   // ---- big goal flash ----
-  // HT 1125 (Joe: "that weird overlay of the play area"): on the DRAWN TABLE the flash was a flat 30% fill of the whole traced
-  //   surface = a tinted slab laid over the painted art, edge to edge. Now it is light from the mouth that was scored on
-  //   (a radial wash, clipped to the surface, fading out across the table); the flat-rect fallback keeps the old fill.
-  // HT 1127: wall-clock timed (was +0.016 a frame = tied to the frame rate) and a true falloff from the mouth (stop 0..0.55 was a
-  //   solid disc = a slab over half the table); the flat-rect fallback lights from the mouth too, clipped to its rounded rink.
-  if(flash.col){ const k=(performance.now()-(flash.t0||0))/600; if(k<1){ ctx.save();
-      if(GEO&&IMG.bg) surfacePath(); else neonRoundRectPath(bx,by,bw,bh,u(.06)); ctx.clip();
-      const c=S(flash.a==null?1:flash.a,.5), R=Math.max(bw,bh)*0.42, g=ctx.createRadialGradient(c[0],c[1],0,c[0],c[1],R);
-      g.addColorStop(0,flash.col); g.addColorStop(0.18,flash.col+'b0'); g.addColorStop(0.5,flash.col+'40'); g.addColorStop(1,flash.col+'00');
-      const e=k<0.12?k/0.12:1-(k-0.12)/0.88; ctx.globalAlpha=0.6*e; ctx.fillStyle=g; ctx.fillRect(c[0]-R,c[1]-R,2*R,2*R);
-      ctx.restore(); } else flash.col=null; }
+  if(flash.col){ flash.t+=0.016; const k=flash.t/0.6; if(k<1){ ctx.save(); ctx.globalAlpha=(1-k)*.3; ctx.fillStyle=flash.col;
+      if(GEO&&IMG.bg) surfacePath(); else neonRoundRectPath(bx,by,bw,bh,u(.06)); ctx.fill(); ctx.restore(); } else flash.col=null; }
 
   // ---- rail + score + overlays ----
   if(!(GEO&&IMG.bg)) neonRoundRect(bx,by,bw,bh,u(.06),'#27f6ff',Math.max(3,u(.012)),24*pulse);   // the neon frame is the fallback's boundary; the art's rails are the real one
@@ -935,6 +842,11 @@ function drawKnocker(k,pulse){
   ctx.fillStyle='rgba(10,6,24,.85)'; ctx.fill(); ctx.strokeStyle=k.col; ctx.lineWidth=2; ctx.stroke(); ctx.restore();
 }
 
+function puckBox(im){ if(im._box) return im._box; let b=[0,0,im.naturalWidth||im.width,im.naturalHeight||im.height];   // the sprite's opaque bounding box (cached per image)
+  try{ const w=b[2],h=b[3],cv=document.createElement('canvas'); cv.width=w; cv.height=h; const x=cv.getContext('2d'); x.drawImage(im,0,0); const D=x.getImageData(0,0,w,h).data;
+    let x0=w,y0=h,x1=-1,y1=-1; for(let y=0;y<h;y+=2) for(let xx=0;xx<w;xx+=2){ if(D[(y*w+xx)*4+3]>40){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(y<y0)y0=y; if(y>y1)y1=y; } }
+    if(x1>x0&&y1>y0) b=[x0,y0,x1-x0+2,y1-y0+2]; }catch(e){}
+  return (im._box=b); }
 function drawPuck(pulse){
   const c=S(puck.a,puck.b);
   // possession aura (additive ring in owner color; both colors when contested)
@@ -953,7 +865,9 @@ function drawPuck(pulse){
     }
     ctx.restore();
   }
-  if(IMG.puck){ const d=u(PR)*2;
+  if(IMG.puck){ const d=u(PR)*2, bx=puckBox(IMG.puck);   // ROUND AT REST (RESET 1128, Joe: the TO-GO puck at rest read as a lumpy egg): the puck
+    //   sprites are the SIDE game's 3/4 chips (a wide ellipse on a square canvas), so a square draw left an oval that the
+    //   velocity rotation then tilted. From above the puck is a disc: draw the sprite's opaque box into a d x d circle.
     // CONTACT DEFORM — squash against the blow on impact (spring) + a touch of flight stretch so speed/
     // direction read through SHAPE, not a glow. Oriented in screen space via two projected points.
     let along=1,perp=1,rot=0; const sp=Math.hypot(puck.va,puck.vb), useHit=puck.hitT>0;
@@ -961,8 +875,8 @@ function drawPuck(pulse){
     if(useHit||sp>0.05){ const p1=S(puck.a+ax*0.04,puck.b+ay*0.04); rot=Math.atan2(p1[1]-c[1],p1[0]-c[0]); }
     if(sp>0.8){ const st=Math.min(0.24,(sp-0.8)*0.04); along+=st; perp-=st*0.55; }
     if(useHit){ const q=1-puck.hitT,a=0.44*Math.cos(q*Math.PI*3)*(1-q); along-=a; perp+=a; }
-    if(along!==1||perp!==1||rot!==0){ ctx.save(); ctx.translate(c[0],c[1]); ctx.rotate(rot); ctx.scale(along,perp); ctx.drawImage(IMG.puck,-d/2,-d/2,d,d); ctx.restore(); }
-    else ctx.drawImage(IMG.puck,c[0]-d/2,c[1]-d/2,d,d); }
+    if(along!==1||perp!==1||rot!==0){ ctx.save(); ctx.translate(c[0],c[1]); ctx.rotate(rot); ctx.scale(along,perp); ctx.drawImage(IMG.puck,bx[0],bx[1],bx[2],bx[3],-d/2,-d/2,d,d); ctx.restore(); }
+    else ctx.drawImage(IMG.puck,bx[0],bx[1],bx[2],bx[3],c[0]-d/2,c[1]-d/2,d,d); }
   else { neonCircle(puck.a,puck.b,PR,'#1a1620',2,10,'#0a0810');               // inky puck body (no white bloom)
          neonCircle(puck.a,puck.b,PR*.62,'#b9c6d2',1.5,8,'rgba(120,140,160,.5)'); }
 }
@@ -976,16 +890,6 @@ function drawScore(){
       ctx.shadowColor=col; ctx.shadowBlur=h*0.5; ctx.fillStyle=col; ctx.font=`800 ${Math.round(h*0.82)}px "Helvetica Neue",Arial`;
       ctx.fillText(i?scoreP:scoreY, x+w/2, y+h*0.54); ctx.shadowBlur=0; });
     ctx.restore(); return; }
-  // HT 1127 (review fix 11 + fix 4's Killscreen gold): a drawn table WITHOUT scoreboards (Nachos, Killscreen, Honey Hole) had the
-  //   numerals ON the ice at a=0.18 / 1.82 on the centre line = in the goal lane, under the puck and its trail (and gold-on-white
-  //   on Killscreen). They now sit on a small dark chip OFF the playfield, above the top rail at each end (the room above the
-  //   table); with no room there, on the ice hugging the top rail, still out of the lane. Each chip is painted once per value.
-  if(GEO && IMG.bg){
-    const y0=Math.min(S(0.18,0)[1],S(1.82,0)[1]), chipH=Math.max(28,unit*0.13);
-    let yc=y0-bh*0.20; const off=(yc-chipH/2>=6); if(!off) yc=S(1,0.14)[1];
-    [[0.18,scoreY,yk.col||'#ffe23a',yk.lbl||'BEES'],[1.82,scoreP,pk.col||'#b14cff',pk.lbl||'QUEENS']].forEach(([a,v,col,lbl])=>{
-      const c=scoreChip(v,col,lbl,chipH), x=S(a,off?0:0.14)[0]; ctx.drawImage(c, Math.round(x-c.width/2), Math.round(yc-c.height/2)); });
-    return; }
   ctx.save(); ctx.font=`800 ${Math.round(unit*.16)}px "Helvetica Neue",Arial`; ctx.textBaseline='top'; ctx.textAlign='center';
   const yp=S(0.18,0.5), pp=S(1.82,0.5);
   ctx.shadowColor=(yk.col||'#ffe23a'); ctx.shadowBlur=20; ctx.fillStyle=(yk.col||'#ffe23a'); ctx.fillText(scoreY, yp[0], yp[1]-unit*.08);
@@ -997,41 +901,14 @@ function drawScore(){
   ctx.restore();
 }
 
-// HT 1127 (review fix 4): on the light plates (Throne, Killscreen) the pale FACE-OFF title and the white sub line vanished into
-//   the white ice. The banner now sits on a soft dark plate with a dark outline under the letters, so it reads on any table.
-//   PERF: the whole banner (plate + outline + glow) is painted ONCE per message/size into a small canvas and blitted (it was
-//   two shadowBlur text passes every frame, for up to 99 s on the win card).
-const BANNERS=new Map();
-function bannerSprite(msg,col,sub,U){
-  const key=msg+'|'+col+'|'+sub+'|'+Math.round(U); let c=BANNERS.get(key); if(c) return c; if(BANNERS.size>12) BANNERS.clear();
-  const fT=Math.round(U*0.22), fS=Math.round(U*0.07), m=document.createElement('canvas').getContext('2d');
-  m.font=`800 ${fT}px "Helvetica Neue",Arial`; const wT=m.measureText(msg).width; m.font=`700 ${fS}px "Helvetica Neue",Arial`; const wS=sub?m.measureText(sub).width:0;
-  const padX=fT*0.55, padY=fT*0.30, W=Math.ceil(Math.max(wT,wS)+2*padX), Hh=Math.ceil(fT*1.05+(sub?U*0.17:0)+2*padY);
-  c=document.createElement('canvas'); c.width=W; c.height=Hh; const g=c.getContext('2d'); c.cy=padY+fT*0.52;   // title centre line in the sprite
-  const r=Math.min(Hh/2,fT*0.45); g.fillStyle='rgba(4,5,12,.58)'; g.beginPath(); g.moveTo(r,0); g.arcTo(W,0,W,Hh,r); g.arcTo(W,Hh,0,Hh,r); g.arcTo(0,Hh,0,0,r); g.arcTo(0,0,W,0,r); g.closePath(); g.fill();
-  g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
-  g.font=`800 ${fT}px "Helvetica Neue",Arial`; g.strokeStyle='rgba(2,3,8,.92)'; g.lineWidth=Math.max(2,fT*0.10); g.strokeText(msg,W/2,c.cy);
-  g.shadowColor=col; g.shadowBlur=Math.min(30,fT*0.3); g.fillStyle=col; g.fillText(msg,W/2,c.cy); g.shadowBlur=0;
-  if(sub){ const sy=c.cy+U*0.17; g.font=`700 ${fS}px "Helvetica Neue",Arial`; g.lineWidth=Math.max(2,fS*0.16); g.strokeText(sub,W/2,sy); g.fillStyle='#fff'; g.fillText(sub,W/2,sy); }
-  BANNERS.set(key,c); return c; }
-const CHIPS=new Map();
-function scoreChip(v,col,lbl,H){
-  const key=v+'|'+col+'|'+lbl+'|'+Math.round(H); let c=CHIPS.get(key); if(c) return c; if(CHIPS.size>16) CHIPS.clear();
-  const fN=Math.round(H*0.78), fL=Math.round(H*0.30), m=document.createElement('canvas').getContext('2d');
-  m.font=`800 ${fN}px "Helvetica Neue",Arial`; const wN=m.measureText(String(v)).width; m.font=`800 ${fL}px "Helvetica Neue",Arial`; const wL=m.measureText(lbl).width;
-  const pad=H*0.32, gap=H*0.22, W=Math.ceil(pad+wN+gap+wL+pad), Hh=Math.ceil(H);
-  c=document.createElement('canvas'); c.width=W; c.height=Hh; const g=c.getContext('2d'), r=Hh/2;
-  g.fillStyle='rgba(4,5,12,.72)'; g.beginPath(); g.moveTo(r,0); g.arcTo(W,0,W,Hh,r); g.arcTo(W,Hh,0,Hh,r); g.arcTo(0,Hh,0,0,r); g.arcTo(0,0,W,0,r); g.closePath(); g.fill();
-  g.strokeStyle=col; g.globalAlpha=0.45; g.lineWidth=1.5; g.stroke(); g.globalAlpha=1;
-  g.textBaseline='middle'; g.textAlign='left'; g.fillStyle=col; g.shadowColor=col; g.shadowBlur=H*0.25;
-  g.font=`800 ${fN}px "Helvetica Neue",Arial`; g.fillText(String(v), pad, Hh*0.54); g.shadowBlur=0;
-  g.font=`800 ${fL}px "Helvetica Neue",Arial`; g.fillStyle='rgba(255,255,255,.88)'; g.fillText(lbl, pad+wN+gap, Hh*0.53);
-  CHIPS.set(key,c); return c; }
 function drawBanner(){
   if(GAME.msgT<=0) return;
   const a=Math.min(1, GAME.msgT*2.2); const cx=VW/2, cy=by+bh*0.30;
-  const sp=bannerSprite(GAME.msg, GAME.msgCol, GAME.sub, unit);
-  ctx.save(); ctx.globalAlpha=a; ctx.drawImage(sp, Math.round(cx-sp.width/2), Math.round(cy-sp.cy)); ctx.restore();
+  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.globalAlpha=a;
+  ctx.shadowColor=GAME.msgCol; ctx.shadowBlur=30; ctx.fillStyle=GAME.msgCol;
+  ctx.font=`800 ${Math.round(unit*0.22)}px "Helvetica Neue",Arial`; ctx.fillText(GAME.msg, cx, cy);
+  if(GAME.sub){ ctx.font=`700 ${Math.round(unit*0.07)}px "Helvetica Neue",Arial`; ctx.fillStyle='#fff'; ctx.shadowBlur=12; ctx.fillText(GAME.sub, cx, cy+unit*0.17); }
+  ctx.restore();
 }
 
 function drawAttract(){
@@ -1100,9 +977,6 @@ function coverDraw(im,x,y,w,h){
   M.buildPucks(pgrid, C.PUCKS, { onPick:(P)=>{ pick.puck=P; SFX.resume();
     goLoad(()=>launch(), { title:'DROPPING THE PUCK', sub:P.name }); } });
 
-  // ?table= that is an ART VARIANT of a rink (throneuv = THE THRONE ROOM's blacklight art; no rink card, HT-4025 parked): the
-  //   rink is the Throne Room, the trace + plate are the variant's (was: rinkTop(null) -> NACHOS's trace under the UV plate).
-  function rinkFor(k){ const r=C.rinkTop(k); if(r) return r; const ALT={throneuv:'throne'}, b=ALT[k]&&C.rinkTop(ALT[k]); return b?Object.assign({},b,{art:k}):null; }
   function launch(){
     const R=pick.rink, P=pick.puck, pair=TOP_PAIR[R.key];
     if(pair && !P1PICK) pick.knock=C.knock(pair[0]);                       // unpicked (attract demo): the table's own knocker
@@ -1115,15 +989,12 @@ function coverDraw(im,x,y,w,h){
     const p2=new Image(); p2.onload=()=>IMG.knockerP2=p2; p2.src=C.knockerSprite(opp,'top'); pk.col=opp.col;
     yk.lbl=K.name; pk.lbl=opp.name;   // the score labels name the knockers actually playing (were hard-coded BEES / QUEENS)
     const b2=new Image(); b2.onload=()=>IMG.knockerP2B=b2; b2.src=C.knockerBottom(opp,'top');   // P2 underside
-    // HT 1127 (review fix 9): a same-knocker table (Throne QUEENS v QUEENS, Honey Hole BEES v BEES) said the same name on every
-    //   GOAL! sub, score label and win banner. Tell the ends apart the way the 2-player page and the throneuv boards already do.
-    if(yk.lbl===pk.lbl){ yk.lbl='P1 · '+yk.lbl; pk.lbl='P2 · '+pk.lbl; }
     BGFLIP=(R.key==='rivalry' && K.team==='bees');   // your half is YOUR end (see BGFLIP) — set before GEO, which mirrors with it
-    GEO=geoFor(R.art||R.key,BGFLIP);                // the traced preset for this table -> its FULL render (not the cropped catalog bg)
+    GEO=geoFor(R.key,BGFLIP);                // the traced preset for this table -> its FULL render (not the cropped catalog bg)
     const bg=new Image(); bg.onload=()=>{ IMG.bg=bg; findBoards(bg); layout(); }; bg.src=(GEO&&GEO.image)||R.bg;
     if(P){ const pk2=new Image(); pk2.onload=()=>IMG.puck=pk2; pk2.src=P.img; }   // the chosen puck colour
     VENUE_TEAM=R.venue;
-    GOAL=goalHalfFor(R.art||R.key);                 // apply the RINK LAB locked goal-mouth width for this table
+    GOAL=goalHalfFor(R.key);                 // apply the RINK LAB locked goal-mouth width for this table
     menu.classList.add('hidden');
     SFX.resume(); if(SFX.start)SFX.start();
     SFX.bed(venueBed(), 0.15);               // swap the menu bed → the venue gameplay bed (looping)
@@ -1131,28 +1002,16 @@ function coverDraw(im,x,y,w,h){
   }
 
   pTitle.onclick=()=>{ SFX.resume(); SFX.bed('title', 0.16); goLoad(()=>show(pKnock),{title:'CHOOSE YOUR KNOCKER'}); };
-  // CPU TIER (1123): ◄ ► on the title chip, or the side game's keys (1 2 3 on the title / the win screen; ← → on the title).
-  //   The 2-player table has no CPU, so it has no chip.
-  const tierEl=document.getElementById('m-tier'), tierN=document.getElementById('m-tiern');
-  function setTier(d){ DIFF=Math.max(0,Math.min(2,d)); if(tierN) tierN.textContent=TDCPU[DIFF].n; }
-  if(tierEl){ if(window.TD_2P) tierEl.style.display='none'; setTier(DIFF);
-    tierEl.querySelectorAll('b').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); SFX.resume(); setTier((DIFF+(+b.dataset.d)+3)%3); try{SFX.play&&SFX.play('select',0.5);}catch(_){} })); }
-  window.addEventListener('keydown',e=>{ if(window.TD_2P||DEMO) return;
-    const onTitle=!menu.classList.contains('hidden') && !pTitle.classList.contains('hidden');
-    if(e.key>='1'&&e.key<='3'&&(onTitle||GAME.state==='win')){ setTier(+e.key-1); if(GAME.state==='win') banner('CPU · '+TDCPU[DIFF].n,'#ffcf2a',0.9); }
-    else if(onTitle&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){ setTier((DIFF+(e.key==='ArrowLeft'?-1:1)+3)%3); } });
   window.addEventListener('keydown',e=>{ if(menu.classList.contains('hidden'))return;
     if(e.key==='Enter'||e.key===' '){ e.preventDefault(); if(!pTitle.classList.contains('hidden')) pTitle.onclick(); } });
 
   // CONSOLE SHELL (console.html, Joe 2026-10-14): ESC hands back to the console's home screen.
   if(new URLSearchParams(location.search).has('shell') && window.parent!==window) window.addEventListener('keydown',e=>{ if(e.key==='Escape'){ try{ parent.postMessage({ht:'menu'},'*'); }catch(_){} } });
   // ATTRACT (?demo): skip the front-end, drop straight into a self-playing CPU-vs-CPU match that loops.
-  if(DEMO){ const DQ=new URLSearchParams(location.search); pick.rink = rinkFor(_tbl) || C.RINKS_TOP[0];
+  if(DEMO){ const DQ=new URLSearchParams(location.search); pick.rink = C.rinkTop(_tbl) || C.RINKS_TOP[0];
     pick.knock = C.knock(DQ.get('k1')||'bees') || C.knock('bees'); if(DQ.get('k1')) P1PICK=true;   // ?k1 / ?puck: the attract's chosen pairing (lib/attract.js)
-    pick.puck = C.puck(DQ.get('puck')||'neutral') || C.puck('neutral'); hideHint();
-    try{ hint.style.display='none'; }catch(e){}   // HT 1127 (review fix 8): startMatch() re-arms the gameplay hint on every drop (and the attract's rematch loop); a CPU-vs-CPU demo never shows it
-    launch(); }
-  else if(new URLSearchParams(location.search).has('go')){ pick.rink = rinkFor(_tbl) || C.RINKS_TOP[0]; pick.puck = C.puck('neutral'); launch(); }   // ?go (as in side.html): skip the front end straight into a match on ?table= — you on the gold knocker
+    pick.puck = C.puck(DQ.get('puck')||'lit') || C.puck('lit'); hideHint(); launch(); }   // DEFAULT = the classic WHITE puck (Joe 1128)
+  else if(new URLSearchParams(location.search).has('go')){ pick.rink = C.rinkTop(_tbl) || C.RINKS_TOP[0]; pick.puck = C.puck('lit'); launch(); }   // ?go (as in side.html): skip the front end straight into a match on ?table= — you on the gold knocker
   // THE ATTRACT (lib/attract.js, Joe 1117 "be consistent in all game modes with the attract"): a top-level TO-GO page boots into
   //   the TOP-DOWN ATTRACT (A&P PRESENTS -> CK ident -> title -> live top-down demos on every table) and falls back into it after
   //   45 s idle on the menu. Any press -> this TITLE card (never a match). Not under ?demo / ?go / ?shell / ?noattract / ?qa (QA harnesses; &attract forces it), nor in a
@@ -1219,22 +1078,6 @@ function coverDraw(im,x,y,w,h){
 
 /* ----- main loop ----------------------------------------------------------- */
 let last=0;
-// FILING CABINET (1124 audit B5): a finished TOP-DOWN match -> {t:'game', mode:'topdown'} (counts only). Same rule as side.html:
-//   to the console (postMessage, ?shell) or straight into lib/cabinet.js on a closed box; never on the web, never for ?demo.
-//   A watcher on its own frame: it reads GAME.state and never touches the sim.
-(function(){ const Q=new URLSearchParams(location.search), SHELL=Q.has('shell')&&window.parent!==window;
-  const CABON=SHELL||(!!window.HTStore&&HTStore.mode==='persist'&&!!window.HTCabinet), TO=(location.origin&&location.origin!=='null')?location.origin:'*';
-  if(!CABON||DEMO||typeof requestAnimationFrame!=='function') return;
-  let was=null, t0=0, secs=0;
-  function emit(ev){ if(SHELL){ try{ parent.postMessage({ht:'rec',ev:ev},TO); }catch(_){} return; } try{ HTCabinet.record(ev); }catch(_){} }
-  (function watch(now){ const s=GAME.state, live=(s==='play'||s==='faceoff'||s==='goal');
-    if(live&&t0) secs+=Math.min(0.25,(now-t0)/1000); t0=live?now:0;
-    if(s!==was){ if(s==='faceoff'&&(was==='menu'||was==='win'||was==='attract'||was===null)) secs=0;
-      if(s==='win'&&was!=='win'&&GAME.winner){ const two=!!(window.TD3D&&TD3D.twoP)||window.TD_2P===true;
-        emit({t:'game', mode:'topdown', won:GAME.winner==='Y', n:scoreY, f:scoreP, tbl:(pick.rink&&pick.rink.key)||_tbl, twoP:two, tier:two?null:DIFF, secs:Math.round(secs)}); }
-      was=s; }
-    requestAnimationFrame(watch); })(0);
-})();
 function frame(t){ const dt=last? Math.min(0.033,(t-last)/1000):0.016; last=t; step(dt); draw(t); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 
