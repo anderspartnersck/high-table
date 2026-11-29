@@ -347,7 +347,13 @@ const SCOREBOARD2={ throne:{L:0.438,R:0.559,cy:0.098,h:0.062,scr:'green'},
   nachos:{L:0.430,R:0.569,cy:0.197,h:0.056,scr:'green'}, killscreen:{L:0.424,R:0.576,cy:0.190,h:0.062,scr:'green'} };   // 0925 re-renders: _side2 measured separately 2026-10-07
 
 const IMG={};
-function load(k,src){ const W=load._w||(load._w={}); W[k]=src; const im=new Image(); im.onload=()=>{ if(W[k]===src) IMG[k]=im; }; im.src=src; }   // only the LATEST request for a slot may land (a slower earlier knocker load used to overwrite the table's pairing -> wrong sprite)
+function load(k,src){ const W=load._w||(load._w={}), C=load._c||(load._c={}); W[k]=src; let im=C[src];
+  if(im&&im.complete&&im.naturalWidth){ IMG[k]=im; return; }   // already here (preloaded / picked before) -> swap NOW, no frame of the old one
+  if(k==='bg') IMG[k]=null;   // PHONE 1129 (Joe: "false loads of the rivalry table ... when picked that switches quickly to the correct one"): never keep
+                              //   drawing the PREVIOUS table while the new one downloads; a dark beat beats the wrong table
+  if(!im){ im=new Image(); C[src]=im; im._w=[]; im.onload=()=>{ const q=im._w; im._w=[]; q.forEach(f=>f()); }; im.src=src; } (im._w||(im._w=[])).push(()=>{ if(W[k]===src) IMG[k]=im; }); }   // only the LATEST request for a slot may land (a slower earlier knocker load used to overwrite the table's pairing -> wrong sprite)
+function preloadTables(){ if(preloadTables._d) return; preloadTables._d=true; const C=load._c||(load._c={});   // every table's art starts downloading quietly once the picker is up
+  for(const k in TBL){ const src='sprites/'+TBL[k]+'.png'; if(!C[src]){ const im=new Image(); C[src]=im; im._w=[]; im.onload=()=>{ const q=im._w; im._w=[]; q.forEach(f=>f()); }; im.src=src; } } }   // only the LATEST request for a slot may land (a slower earlier knocker load used to overwrite the table's pairing -> wrong sprite)
 load('bg','sprites/'+(TBL[tbl]||TBL.nachos)+'.png');
 load('carpet','sprites/carpet_hyscore.png');   // neutral blacklight CARPET for the menu (title/select) — you transition into a real table on pick, so the menu shows the carpet, not a rink
 const nearName=Q.get('near')||'knocker_green_34', farName=Q.get('far')||'knocker_red_34';   // HIGH TABLE base = GREEN (player) vs its contrast RED (opponent); ?near=/?far= override
@@ -656,7 +662,7 @@ const GOAL_RECESS=0.06;             // the goal slot sits this far BEHIND the ra
 // own goal at the rails, so you STRETCH/fight for a wide puck and stay goal-side (fewer sneak-behind
 // goals at the corners). Camping your own goal mouth still works — this caps the FORWARD limit only.
 // Gentle on purpose; set REACH.pull=0 for the old flat line.
-const REACH={ peak:1.0, pull:0.28 };
+const REACH={ peak:1.0, pull:0.28, show:Q.has('reacharc') };   // show: the faint gold REACH line is OFF (Joe 1129: "a weird faint circle on the player's side"); the reach itself is unchanged; ?reacharc draws it
 function nearReachY(x){ const e=2*(x-0.5); return REACH.peak - REACH.pull*e*e; }   // parabola, max at centre x=0.5
 // AIR SUPPORT = the cushion under the player. 1 inside your reach, thinning toward the centre line
 // past it. NOT a wall — it's the same table air: thin air → heavy glide (drag) + scuffed contact.
@@ -2872,7 +2878,7 @@ function draw(){
   if(state!=='title'&&state!=='select'&&state!=='boot'&&state!=='win') drawSlot();                  // the slot — quiet, in front of each net
   if(state!=='title'&&state!=='select'&&state!=='boot'&&state!=='champion') drawScoreboard();   // the SCORE BUG — not on the carpet menu / boot
   // the player's REACH ARC — a faint gold crease (provisional; REACH.pull=0 hides it)
-  if(REACH.pull>0){ctx.save();ctx.strokeStyle='rgba(255,226,58,0.15)';ctx.lineWidth=Math.max(1.5,VH*0.0035);ctx.beginPath();for(let i=0;i<=24;i++){const x=i/24,p=project(x,nearReachY(x)/AR);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();ctx.restore();}
+  if(REACH.pull>0&&REACH.show){ctx.save();ctx.strokeStyle='rgba(255,226,58,0.15)';ctx.lineWidth=Math.max(1.5,VH*0.0035);ctx.beginPath();for(let i=0;i<=24;i++){const x=i/24,p=project(x,nearReachY(x)/AR);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();ctx.restore();}
   // puck trail — REMOVED (Joe 2026-06-23): the light-blue 'lighter' blobs stacked into a white-ish oval that sat
   //   on the puck when it was slow/still. The procedural puck (PuckArt) carries its own shape/spin read, no trail.
   // back -> front: far knocker, puck, near knocker
@@ -3202,7 +3208,7 @@ function transition(style,swapFn,dur,sfxFn){ TRANS.on=true; TRANS.t=0; TRANS.dur
 function selCycle(d){ if(TRANS.on)return;   // don't cycle while a wipe is covering the screen — a twitch during the venue->puck wipe (selPhase flips at the swap peak, not now) would land you on the PUCK beat for a DIFFERENT table than you confirmed
   if(selPhase==='puck'){ puckIdx=(puckIdx+d+CFG_PUCKS.length)%CFG_PUCKS.length; } else if(selPhase==='side'){ sideIdx=(sideIdx+d+2)%2; } else { selIdx=(selIdx+d+SELLIST.length)%SELLIST.length; } SFX.cursor(); }
 function selBack(){ if(TRANS.on||selPhase==='venue')return; const s0=SELLIST[selIdx]; selPhase=(selPhase==='puck'&&s0&&s0.pickSide)?'side':'venue'; SFX.cursor(); }   // puck -> side (Rivalry) -> table   // puck beat -> back to the TABLE beat (stick ↕ / Up-Down)
-function goSelect(){ SFX.cut(); rebuildSelList(); transition('carpet',()=>{ if(SELJAIL){ state='config'; cfgRow=0; } else { state='select'; selIdx=0; selPhase='venue'; } }); }   // slap cut, NOT a mode_select sting — the title bed carries straight into the venue screen (mode_select is reserved for the PUCK screen; the old sting also duck-blocked the puck bed for ~8s)   // arcade -> SELLIST; JAILBREAK -> the full venue/puck/knocker CONFIG picker
+function goSelect(){ SFX.cut(); rebuildSelList(); preloadTables(); transition('carpet',()=>{ if(SELJAIL){ state='config'; cfgRow=0; } else { state='select'; selIdx=0; selPhase='venue'; } }); }   // slap cut, NOT a mode_select sting — the title bed carries straight into the venue screen (mode_select is reserved for the PUCK screen; the old sting also duck-blocked the puck bed for ~8s)   // arcade -> SELLIST; JAILBREAK -> the full venue/puck/knocker CONFIG picker
 function playEntry(s){ P1PICK=true; setMatchKnockers(s.knock, s.team==='queens'?'queens':'bees'); setTable(s.tbl);   // far = the contrast of the arcade row's knocker
   estAd = s.tag ? {name:s.name, tag:s.tag} : null;   // a tagged edition shows its AD on the establish card; plain venue = the venue card
   startMatch(); }
