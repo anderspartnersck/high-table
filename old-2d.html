@@ -377,7 +377,7 @@ const TEAMBH=new Image(); TEAMBH.src='sprites/brand/team_bees_hands.png';   // H
 const SK={}; ['faceoff_ready','ref_drop','ref_idle','shooter_load','shoot','shooter_release','shooter_rear','skate_glide','rush','celebrate','stance'].forEach(n=>{ const im=new Image(); im.onload=()=>SK[n]=im; im.src='sprites/players/bw/'+n+'.png'; });   // grayscale INK skaters + ref — boot cinematic only (kept out of the game)
 const GOALIE_RDY=new Image(); GOALIE_RDY.src='sprites/players/goalie_bees_ready.png';   // NEW-GEN COLOUR bees goalie — SET (crouched, glove low)
 const GOALIE_SAV=new Image(); GOALIE_SAV.src='sprites/players/goalie_bees_save.png';     // ...full GLOVE extension (the DEFLECT) — replaces the first-gen grayscale goalie
-const LOGOB=new Image(); LOGOB.src='sprites/logo_hivemind.png';      // bees crest — jumbotron celebration card
+const LOGOB=new Image(); LOGOB.src='sprites/brand/team_bees_full.png';      // bees crest — jumbotron celebration card
 const LOGOQ=new Image(); LOGOQ.src='sprites/logo_queens_table.png';  // queens crest
 // key out the FX sprite's dark background box -> transparent (ramp alpha by luminance). file:// taint -> raw img fallback.
 function keyAlpha(img){ try{ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,oc=document.createElement('canvas');oc.width=w;oc.height=h;
@@ -3531,7 +3531,7 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
 
   function show(p){ [pTitle,pKnock,pRink,pPuck,pJail].forEach(x=>x.classList.add('hidden')); p.classList.remove('hidden'); }
   const crestEl=document.getElementById('m-loadcrest'), txtEl=loadEl.querySelector('.m-loadtxt'), subEl=loadEl.querySelector('.m-loadsub');
-  const CREST={bees:'sprites/logo_hivemind.png',queens:'sprites/logo_queens_table.png'};
+  const CREST={bees:'sprites/brand/team_bees_full.png',queens:'sprites/logo_queens_table.png'};
   const CHANT={bees:'BEE-AT DOWN',queens:'LONG LIVE THE QUEENS'};
   function goLoad(then,content){ content=content||{};
     if(content.crest){ crestEl.src=content.crest; crestEl.style.display='block'; } else { crestEl.style.display='none'; }
