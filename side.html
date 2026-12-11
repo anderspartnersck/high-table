@@ -122,8 +122,8 @@
   body.tmode #hint{display:none}
   body.tmode #tpad{display:block;position:fixed;inset:0;pointer-events:none;z-index:5}
   #tpad .col{position:absolute;top:0;bottom:0;width:var(--col,120px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-    gap:calc(var(--btn,84px)*0.2 + 6px);padding-bottom:max(14px,calc(var(--btn,84px)*0.28))}
-  #tpad .L{left:0;padding-left:env(safe-area-inset-left)} #tpad .R{right:0;padding-right:env(safe-area-inset-right)}
+    gap:calc(var(--btn,84px)*0.2 + 6px);padding-bottom:calc(max(14px,calc(var(--btn,84px)*0.28)) + var(--sab,0px))}
+  #tpad .L{left:0;padding-left:var(--sal,env(safe-area-inset-left))} #tpad .R{right:0;padding-right:var(--sar,env(safe-area-inset-right))}
   .tb{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
     position:relative;width:var(--btn,84px);height:var(--btn,84px);border-radius:50%;
     background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.16),rgba(12,12,24,.42) 62%,rgba(0,0,0,.5));
@@ -164,7 +164,20 @@
   body.tqueens #tpad .col{background:radial-gradient(90% 60% at 30% 20%,rgba(177,76,255,.10),transparent 70%),linear-gradient(160deg,#f3f0f7,#d6d0e0 60%,#c9c2d6)}
   body.tqueens .tb .lb{text-shadow:0 1px 2px #fff,0 0 6px rgba(255,255,255,.9);color:color-mix(in srgb,var(--c) 70%,#2a1640)}
   body.tqueens .tb{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.3),rgba(40,20,70,.38) 62%,rgba(20,8,40,.5))}
-  body.tnarrow #tpad .col{background:none;box-shadow:none}
+  /* 1211 CAB SIDE BARS: the table canvas sits BETWEEN the bars (nothing floats over the play); the bars are the
+     cabinet's own sides from the 1UP cab art: black body, the gold edge trim on the side that meets the screen
+     (team-tinted: Bees gold, Queens purple), the HT shield + the cab's move-legend tiles in the bar without buttons. */
+  body.tmode #c{position:fixed;top:0;bottom:0;left:var(--col);width:calc(100% - 2*var(--col));height:100%}
+  body.tmode #tpad .col,body.tmode.tbees #tpad .col,body.tmode.tqueens #tpad .col{background:linear-gradient(90deg,#030304,#0e0d12 50%,#030304)}
+  body.tmode #tpad .L{box-shadow:inset -3px 0 0 #000,inset -7px 0 0 var(--trim,#c9962e),inset -9px 0 0 #000}
+  body.tmode #tpad .R{box-shadow:inset 3px 0 0 #000,inset 7px 0 0 var(--trim,#c9962e),inset 9px 0 0 #000}
+  body.tmode.tqueens{--trim:#a64bff}
+  body.tmode.tqueens .tb .lb{color:var(--c);text-shadow:0 2px 0 #000,0 0 3px #000,0 0 8px rgba(0,0,0,.95)}
+  body.tmode.tqueens .tb{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.16),rgba(12,12,24,.42) 62%,rgba(0,0,0,.5))}
+  #tart{display:none}
+  body.tmode #tart{position:absolute;left:calc(14px + var(--sal,0px));right:calc(14px + var(--sar,0px));top:56px;bottom:calc(14px + var(--sab,0px));display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;pointer-events:none}
+  #tart img{width:100%;max-height:21%;object-fit:contain;border-radius:6px;opacity:.92}
+  #tart img.sh{width:46%;max-height:19%;border-radius:0}
   #tzone{display:none;pointer-events:auto;touch-action:none;position:relative;width:100%;flex:1;max-height:72%}
   #tzone canvas{position:absolute;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none}
   body.tstick #tzone{display:block}
@@ -219,7 +232,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tpad"><div class="col L" id="tcolL"><div id="tzone"><canvas id="tstickcv"></canvas></div><div class="tb trap" id="tbTrap"><div class="ring"></div><img alt=""><span class="lb">TRAP</span></div><div class="tb big" id="tbBig"><div class="ring"></div><img alt=""><span class="lb">GET BIG</span></div><div class="tb blast" id="tbBlast"><div class="ring"></div><img src="sprites/btn_blast.png" alt=""><span class="lb">BLAST</span></div></div><div class="col R" id="tcolR"></div><div id="tpause">&#10074;&#10074;</div><div id="tchip">STICK</div></div>
+<div id="tpad"><div class="col L" id="tcolL"><div id="tzone"><canvas id="tstickcv"></canvas></div><div class="tb trap" id="tbTrap"><div class="ring"></div><img alt=""><span class="lb">TRAP</span></div><div class="tb big" id="tbBig"><div class="ring"></div><img alt=""><span class="lb">GET BIG</span></div><div class="tb blast" id="tbBlast"><div class="ring"></div><img src="sprites/btn_blast.png" alt=""><span class="lb">BLAST</span></div></div><div class="col R" id="tcolR"><div id="tart"><img src="sprites/tbar/shield.png" alt="" class="sh"><img src="sprites/tbar/legend_trap.png" alt=""><img src="sprites/tbar/legend_big.png" alt=""><img src="sprites/tbar/legend_blast.png" alt=""></div></div><div id="tpause">&#10074;&#10074;</div><div id="tchip">STICK</div></div>
 <div id="trot"><div class="ph"></div>TURN YOUR PHONE<br><span style="font-size:13px;color:#9fb6c8;font-weight:700">the high table plays sideways</span></div>
 <div id="esccue"><b>ESC</b> · MENU</div>
 <div id="hint"><b>P1</b> mouse or <kbd>WASD</kbd> · <kbd>Z</kbd>/click TRAP · <kbd>X</kbd> GET BIG · <kbd>C</kbd>/right-click BLAST &nbsp;·&nbsp; <b>P2</b> <kbd>OKL;</kbd> · <kbd>,</kbd> GET BIG · <kbd>.</kbd> BLAST &nbsp;·&nbsp; score in the far goal</div>
@@ -601,8 +614,8 @@ addEventListener('gamepaddisconnected', function(){
   try{ if(p2local){p2local.big=false;p2local.blast=false;} }catch(_){}
   if(_mouseAutoOff){ var pads=getPads(), live=false; for(var i=0;i<pads.length;i++){ if(pads[i]) live=true; } if(!live){ CTRL.mouse=true; _mouseAutoOff=false; } } });
 function saveCtrl(){ try{LS.setItem('htCtrl',JSON.stringify(CTRL));}catch(e){} }
-let DPR=1,VW=0,VH=0;
-function layout(){DPR=Math.min(devicePixelRatio||1,2.5);VW=innerWidth;VH=innerHeight;cv.width=ocv.width=Math.round(VW*DPR);cv.height=ocv.height=Math.round(VH*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+let DPR=1,VW=0,VH=0,TBAR=0,TOUCHUI=false;   // TOUCHUI (1211): menus say TAP/SWIPE on a touch device (set from TOUCHDEV below; a let here so a draw can never hit its TDZ)   // TBAR (1211): each phone cab side bar's width; the canvas sits between them, so VW is the play area
+function layout(){DPR=Math.min(devicePixelRatio||1,2.5);VW=innerWidth-2*TBAR;VH=innerHeight;cv.width=ocv.width=Math.round(VW*DPR);cv.height=ocv.height=Math.round(VH*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',layout); layout();
 
 /* ---- painted rink trapezoid (fractions of VW/VH; tunable per art) ---- */
@@ -2062,9 +2075,9 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6));
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); ctx.fillText(s.name,VW/2,VH*_Y(0.5,0.238));
   if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); ctx.fillText(s.tag,VW/2,VH*_Y(0.58,0.276)); }
-  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TMODE?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
+  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; if(_L3) ctx.textAlign='right'; ctx.fillText((selIdx+1)+' / '+SELLIST.length,_L3?VW*0.97:VW/2,VH*_Y(0.72,0.955)); ctx.textAlign='center';
-  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?'◄ PICK YOUR SIDE ►   ·   PUSH BLAST':'◄ STICK ►   ·   PUSH BLAST TO PLAY',VW/2,VH*_Y(0.82,0.912)); }
+  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
   ctx.restore(); }
 // PUCK beat (second half of the cold-open SELECT): pick the puck the DROP squashes into. Big spinning PuckArt
 //   preview, cycled ◄►; stick ↕ / Up-Down backs out to the TABLE beat. Lives on the same carpet as drawSelect.
@@ -2084,7 +2097,7 @@ function drawPuck(){ const P=(typeof CFG_PUCKS!=='undefined'&&CFG_PUCKS[puckIdx]
   ctx.fillText('◄',VW*0.2,VH*0.46); ctx.fillText('►',VW*0.8,VH*0.46);
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=26; fitFont(P.n,900,VH*0.078,VW*0.5); ctx.fillText(P.n,VW/2,VH*0.66);
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText((puckIdx+1)+' / '+CFG_PUCKS.length,VW/2,VH*0.72);
-  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText('◄ STICK ►   ·   PUSH BLAST — DROP IT',VW/2,VH*0.82); }
+  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE — DROP IT':'◄ STICK ►   ·   PUSH BLAST — DROP IT',VW/2,VH*0.82); }
   ctx.fillStyle='#5f7484'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.02)}px "Helvetica Neue",Arial`; ctx.fillText('↕ STICK — BACK TO TABLE',VW/2,VH*0.885);
   ctx.restore(); }
 // STYLIZED TRANSITION overlay (drawn on the VISIBLE canvas over the blit): skewed CARPET WIPE curtain carrying
@@ -2253,7 +2266,7 @@ function drawSplash(){ const cx=VW/2, t=clock, wide=(VW/VH)>1.2;
   if(TITLE.complete&&TITLE.naturalWidth){ const r=TITLE.naturalWidth/TITLE.naturalHeight, w=Math.min(VW*0.72,VH*0.62*r), h=w/r; ctx.save(); ctx.shadowColor='rgba(0,0,0,0.85)'; ctx.shadowBlur=26; ctx.drawImage(TITLE,cx-w/2,VH*0.045,w,h); ctx.restore(); }
   // bottom banner + INSERT COIN
   const bv=ctx.createLinearGradient(0,VH*0.74,0,VH); bv.addColorStop(0,'rgba(4,2,10,0)'); bv.addColorStop(1,'rgba(4,2,10,0.88)'); ctx.fillStyle=bv; ctx.fillRect(0,VH*0.74,VW,VH*0.26);
-  if(Math.floor(t*1.8)%2===0){ ctx.save(); ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=18; ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`; ctx.fillText('INSERT COIN — PUSH BLAST',cx,VH*0.95); ctx.restore(); } }
+  if(Math.floor(t*1.8)%2===0){ ctx.save(); ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=18; ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'TAP TO START':'INSERT COIN — PUSH BLAST',cx,VH*0.95); ctx.restore(); } }
 // HOCKEY COLD-OPEN (Joe 2026-06-26): grayscale INK skaters face off on a bees/queens rink, the ref drops the
 //   puck, a shooter winds up + SLAPSHOTS — which hands straight into the air-hockey 4th-wall break below.
 const HOCK=2.3;   // duration of the hockey cold-open before the air-hockey smash sequence
@@ -3023,10 +3036,10 @@ function draw(){
       coinY=VH*0.80;
     } else {
       // CLEAN insert-coin spread across the whole screen: logo TOP, rally in the open middle, prompts at the BOTTOM.
-      {const on=CUP.on||TIMED;ctx.fillStyle=on?'#ffe23a':'#7f97a8';ctx.shadowColor=on?'#ff37c7':'#27f6ff';ctx.shadowBlur=on?10:0;const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+'    (C / ↕)';fitFont(mc,800,VH*0.026,VW*0.9);ctx.fillText(mc,VW/2,VH*0.88);}
+      {const on=CUP.on||TIMED;ctx.fillStyle=on?'#ffe23a':'#7f97a8';ctx.shadowColor=on?'#ff37c7':'#27f6ff';ctx.shadowBlur=on?10:0;const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'    (SWIPE ↕)':'    (C / ↕)');fitFont(mc,800,VH*0.026,VW*0.9);ctx.fillText(mc,VW/2,VH*0.88);}
       coinY=VH*0.80;
     }
-    if(Math.floor(clock*1.8)%2===0){ctx.fillStyle='#ffe23a';ctx.shadowColor='#ff37c7';ctx.shadowBlur=16;ctx.font=`800 ${Math.round(VH*0.04)}px "Helvetica Neue",Arial`;ctx.fillText(CAMP?(campCleared>=4?'▸ PUSH BLAST · OLD-TYME FREEPLAY ◂':'▸ PUSH BLAST · BEGIN THE CLIMB ◂'):'▸ INSERT COIN · PUSH BLAST TO START ◂',VW/2,coinY);}ctx.restore();}
+    if(Math.floor(clock*1.8)%2===0){ctx.fillStyle='#ffe23a';ctx.shadowColor='#ff37c7';ctx.shadowBlur=16;ctx.font=`800 ${Math.round(VH*0.04)}px "Helvetica Neue",Arial`;ctx.fillText(CAMP?(campCleared>=4?(TOUCHUI?'▸ TAP · OLD-TYME FREEPLAY ◂':'▸ PUSH BLAST · OLD-TYME FREEPLAY ◂'):(TOUCHUI?'▸ TAP · BEGIN THE CLIMB ◂':'▸ PUSH BLAST · BEGIN THE CLIMB ◂')):(TOUCHUI?'▸ TAP TO START ◂':'▸ INSERT COIN · PUSH BLAST TO START ◂'),VW/2,coinY);}ctx.restore();}
   if(state==='win'){ctx.save();ctx.fillStyle='rgba(2,2,10,.55)';ctx.fillRect(0,0,VW,VH);ctx.textAlign='center';
     const won=TIMED?(scoreN>scoreF):(scoreN>=TARGET), wc=endCol(won);   // winner's TEAM colour (was near=gold/far=purple)
     if(CUP.on||CUP.inPlayoff){ctx.fillStyle=wc;ctx.shadowColor=wc;ctx.shadowBlur=18;ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`;
@@ -3414,15 +3427,15 @@ function goFullscreen(){ try{ const el=document.documentElement; if(!document.fu
 function toggleFullscreen(){ try{ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else goFullscreen(); }catch(_){} }
 // SELECT / JAILBREAK picker taps + clicks (one path for mouse and touch). SELECT: ◄ / ► thirds cycle, centre plays.
 //   CONFIG: a row's left/right half cycles it, the bottom strip plays.
-function menuTap(x,y){ if(state==='select'){ if(x<innerWidth*0.30){selCycle(-1);} else if(x>innerWidth*0.70){selCycle(1);} else begin(); return; }
-  if(y>innerHeight*0.86){ begin(); return; } cfgRow=Math.max(0,Math.min(3,Math.floor((y/innerHeight-0.215)/0.11))); cfgCycle(x<innerWidth*0.5?-1:1); }
+function menuTap(x,y){ if(state==='select'){ if(x<VW*0.30){selCycle(-1);} else if(x>VW*0.70){selCycle(1);} else begin(); return; }
+  if(y>innerHeight*0.86){ begin(); return; } cfgRow=Math.max(0,Math.min(3,Math.floor((y/innerHeight-0.215)/0.11))); cfgCycle(x<VW*0.5?-1:1); }   // 1211: x is canvas-space (the phone bars offset it), so split the canvas, not the window
 cv.addEventListener('contextmenu',e=>e.preventDefault());   // MOUSE BLAST (master 1b753c9): the game canvas only -- right-click is BLAST, never the browser menu
-cv.addEventListener('mousedown',e=>{if(REG){regDown(e.clientX,e.clientY);return;}
+cv.addEventListener('mousedown',e=>{if(REG){regDown((e.clientX-TBAR),e.clientY);return;}
   if(e.button===2){ if(state==='play'&&!PAUSED&&!DEMO&&CTRL.mouse) deckBlast=true; return; }   // right-click = the C key (fires a LOADED meter / shoots a trapped puck); never TRAP, never starts a screen
-  if(INI.on&&state==='champion'){ iniTap(e.clientX,e.clientY); return; } if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}
-  if(state==='select'||state==='config'){ menuTap(e.clientX,e.clientY); return; }   // CONFIG: click a row L/R to change it; bottom = PLAY
+  if(INI.on&&state==='champion'){ iniTap((e.clientX-TBAR),e.clientY); return; } if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}
+  if(state==='select'||state==='config'){ menuTap((e.clientX-TBAR),e.clientY); return; }   // CONFIG: click a row L/R to change it; bottom = PLAY
   mouseDown=true; var _wasLive=(state==='play');
-  begin(); if(_wasLive){ if(!(PLOCK && document.pointerLockElement===cv)) pointer(e.clientX,e.clientY); grabMouse(); } });   // MOUSE A (1121): under pointer lock clientX/Y are FROZEN at the lock spot -> a TRAP click yanked the target there; the locked hand steers only from mousemove (vcur)   // the click that STARTS a match must not set the play target (clicking a corner to begin used to zip the knocker there past faceoff's re-center); only steer on clicks during live play
+  begin(); if(_wasLive){ if(!(PLOCK && document.pointerLockElement===cv)) pointer((e.clientX-TBAR),e.clientY); grabMouse(); } });   // MOUSE A (1121): under pointer lock clientX/Y are FROZEN at the lock spot -> a TRAP click yanked the target there; the locked hand steers only from mousemove (vcur)   // the click that STARTS a match must not set the play target (clicking a corner to begin used to zip the knocker there past faceoff's re-center); only steer on clicks during live play
 cv.addEventListener('mouseup',()=>dragC=-1); addEventListener('mouseup',()=>{mouseDown=false;});
 // POINTER LOCK (Joe 2026-10-14: "other games do this"): click into a live match and the game CAPTURES the mouse -- hidden,
 //   can't wander off the window -- and steers from raw hand movement (a virtual cursor kept inside your half, see aimAt).
@@ -3432,7 +3445,7 @@ const PLOCK=!Q.has('nolock') && !!(cv.requestPointerLock);
 let vcur=null;
 function lockable(){ return PLOCK && CTRL.mouse && !TMODE && CAB2!=='p2' && (state==='play'||state==='faceoff'||state==='serve'||state==='goal') && !PAUSED; }
 function grabMouse(){ if(lockable() && document.pointerLockElement!==cv){ try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(_){} } }
-cv.addEventListener('mousemove',e=>{if(REG){if(e.buttons)regMove(e.clientX,e.clientY);return;}
+cv.addEventListener('mousemove',e=>{if(REG){if(e.buttons)regMove((e.clientX-TBAR),e.clientY);return;}
   if(PLOCK && document.pointerLockElement===cv){ if(!vcur){ const c=project(near.TX,near.TY/AR); vcur={x:c[0],y:c[1]}; }   // start the virtual hand ON the knocker's target (MOUSE B 1121: project() wants the FRACTION; near.TY is rink-Y 0..AR, so the hand started at 2x depth = the centre line)
     // how far a screen point is outside YOUR half (0 = inside): off-table, past the centre line, behind your rail, past a side rail
     const out=(x,y)=>{ const a=aimAt(x,y); return a.on ? Math.max(0,a.ty-1.0)+Math.max(0,KR-a.ty)+Math.max(0,-a.rx)+Math.max(0,a.rx-1) : 9; };   // MOUSE C: the raw rx, so a hand past a side rail counts as outside (no hidden dead zone)
@@ -3440,22 +3453,22 @@ cv.addEventListener('mousemove',e=>{if(REG){if(e.buttons)regMove(e.clientX,e.cli
     const take=(x,y)=>{ const o=out(x,y); return o<=1e-6 || o<o0; };   // inside -> take it · outside -> only if it heads back in
     if(take(nx,ny)){ vcur.x=nx; vcur.y=ny; } else { if(take(nx,vcur.y)) vcur.x=nx; if(take(vcur.x,vcur.y+(e.movementY||0))) vcur.y=ny; }   // the virtual hand never leaves YOUR half: no dead zone, the pull-back answers at once
     pointer(vcur.x,vcur.y); return; }
-  vcur=null; pointer(e.clientX,e.clientY);});
+  vcur=null; pointer((e.clientX-TBAR),e.clientY);});
 if(PLOCK){
   document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockElement!==cv){ vcur=null; if(!PAUSED && pausable()) openPause(); } else escCue(); });   // left the game -> pause, like stepping away from a cab
   setInterval(()=>{ if(document.pointerLockElement===cv && !lockable()) { try{ document.exitPointerLock(); }catch(_){} } }, 150);   // off the play screens (win / menus / pause) the mouse is yours again
 }
 let steerId=null;   // the finger that steers = the first one that landed on the table; others are ignored until it lifts
 function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier===steerId) return list[i]; } return null; }
-cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap(t0.clientX,t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:t0.clientX,y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
-if(state==='config'){ const t0=e.changedTouches[0]; menuTap(t0.clientX,t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
-begin();if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer(t.clientX,t.clientY);},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer(t.clientX,t.clientY);},{passive:false});
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
+if(state==='config'){ const t0=e.changedTouches[0]; menuTap((t0.clientX-TBAR),t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
+begin();if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer((t.clientX-TBAR),t.clientY);},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 ['touchend','touchcancel'].forEach(ev=>cv.addEventListener(ev,e=>{ if(steerTouch(e.changedTouches)) steerId=null; }));
 // PHONE PICKER (Joe 1129: "I dont see a digital stick ... so I cant enact C or up/down stick to enable the raise it mode"): a vertical
 //   SWIPE is the stick's ↕ (the table beat cycles EXHIBITION / RAISE IT / CASTLE RULES; the side + puck beats back out); a tap is a tap.
 let selSwipe=null;
-cv.addEventListener('touchend',e=>{ if(state!=='select'||!selSwipe) { selSwipe=null; return; } e.preventDefault(); const t=e.changedTouches[0], dx=t.clientX-selSwipe.x, dy=t.clientY-selSwipe.y, s0=selSwipe; selSwipe=null;
+cv.addEventListener('touchend',e=>{ if(state!=='select'||!selSwipe) { selSwipe=null; return; } e.preventDefault(); const t=e.changedTouches[0], dx=(t.clientX-TBAR)-selSwipe.x, dy=t.clientY-selSwipe.y, s0=selSwipe; selSwipe=null;
   if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.2){ if(selPhase!=='venue') selBack(); else if(!CAMP) engineCycleMode(); return; }
   menuTap(s0.x,s0.y); },{passive:false});
 addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==='Shift')keyShift=true;keys[e.key]=true;
@@ -3537,21 +3550,39 @@ document.getElementById('presume').addEventListener('click',()=>{ closePause(); 
 // deck (deckGrab = TRAP held, deckBlast = one-shot BLAST, bigUp = GET BIG) -- no new game rules.
 // TMODE = touch device held landscape, or forced with ?touch (desktop testing). Portrait (any screen) = TURN YOUR PHONE card.
 const TOUCHDEV = Q.has('touch') || ((('ontouchstart' in window)||navigator.maxTouchPoints>0) && matchMedia('(pointer:coarse)').matches);
+TOUCHUI=TOUCHDEV;
 // offline cache for the home-screen app: Pages (https) only -- never on the local keep_server/file:// dev loop, where a
 //   cached page would hide your edits. Not inside an iframe (arcade / cab wrappers own their own frame).
 if('serviceWorker' in navigator && location.protocol==='https:' && window.top===window){ addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
 const PADOK = !!(document.getElementById('tpad') && document.body && document.body.classList);   // headless harness (tools/sim.mjs) stubs the DOM: pad stays off
+// the phone's safe-area insets in px (notch / camera side, home bar), read once per layout from a hidden probe; QA can
+//   override the probe's padding to emulate a phone (headless Chrome reports 0)
+function safeInsets(){ var p=document.getElementById('tsafe'); if(!p){ p=document.createElement('div'); p.id='tsafe';
+    p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(p); }
+  var cs=null; try{ cs=(typeof getComputedStyle==='function')?getComputedStyle(p):null; }catch(e){}   // 1211: headless harnesses have no CSSOM -> no insets
+  return cs ? { l:parseFloat(cs.paddingLeft)||0, r:parseFloat(cs.paddingRight)||0, b:parseFloat(cs.paddingBottom)||0 } : {l:0,r:0,b:0}; }
 function tpadLayout(){ if(!PADOK) return;
   var land=innerWidth>=innerHeight;
   TMODE = TOUCHDEV && land && !CAB2;
   document.body.classList.toggle('tmode',TMODE);
-  if(!TMODE) return;
-  var ir=(IMG.bg&&IMG.bg.width)?IMG.bg.width/IMG.bg.height:1.5; _tpadIR=ir;
-  var col=Math.max(0,(innerWidth-innerHeight*ir)/2);           // the frame column the contained table leaves each side
-  var narrow=col<76, btn=Math.round(Math.min(narrow?innerHeight*0.2:col*0.78, TSTICK.on?(innerHeight-56)/5.0:(innerHeight-40)/4.6, 118));   // 3 stacked + labels on one thumb
-  document.body.classList.toggle('tnarrow',narrow);
-  var r=document.documentElement.style; r.setProperty('--col',(narrow?btn*1.5:col)+'px'); r.setProperty('--btn',btn+'px');
-  if(window.tstickSize) tstickSize(narrow?btn*1.5:col);
+  var bar=0;
+  if(TMODE){
+    var ir=(IMG.bg&&IMG.bg.width)?IMG.bg.width/IMG.bg.height:1.5; _tpadIR=ir;
+    var col=Math.max(0,(innerWidth-innerHeight*ir)/2);           // the frame column the contained table leaves each side
+    var sa=safeInsets(), side=Math.max(sa.l,sa.r);              // 1211 iPhone 17 (Joe's shot): the camera-side safe margin (~60 px) padded the
+                                                                //   left bar but was not counted in its width -> TRAP rode over the trim
+    var btn=Math.round(Math.min(TSTICK.on?(innerHeight-56-sa.b)/5.0:(innerHeight-40-sa.b)/4.6, 104));   // 3 stacked + labels on one thumb, above the home bar
+    // 1211 CAB SIDE BARS (Joe: "the phone button bubbles need to be off the main screen of the game, no overlap ... a side bar
+    //   on the game art ... like the letterboxes on right and left ... as if it is a true arcade cab"): each bar is at least a
+    //   button column wide; when the phone is too square for that, the TABLE shrinks to fit between the bars (no more floating).
+    bar=Math.round(Math.max(col, btn*1.36+10+side));            // both bars carry the margin: the phone may turn either way
+    document.body.classList.remove('tnarrow');
+    var r=document.documentElement.style; r.setProperty('--col',bar+'px'); r.setProperty('--btn',btn+'px');
+    r.setProperty('--sal',sa.l+'px'); r.setProperty('--sar',sa.r+'px'); r.setProperty('--sab',sa.b+'px');
+    if(window.tstickSize) tstickSize(bar);
+  }
+  if(bar!==TBAR){ TBAR=bar; layout(); }
 }
 addEventListener('resize',tpadLayout); addEventListener('orientationchange',function(){ setTimeout(tpadLayout,120); }); tpadLayout();
 (function(){ if(!PADOK) return;
@@ -3602,7 +3633,8 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   //   keeps the arcade convention (stick on that side, buttons on the other) -- the flop mirrors the whole pad.
   function placePad(){ const L=document.getElementById('tcolL'), R=document.getElementById('tcolR'); if(!L||!L.appendChild) return;
     const home=PADHAND==='R'?R:L, away=home===L?R:L, btns=TSTICK.on?away:home;
-    home.appendChild(zone); btns.appendChild(bT); btns.appendChild(bB); btns.appendChild(bX); }   // top->bottom TRAP · GET BIG · BLAST, always one thumb
+    home.appendChild(zone); btns.appendChild(bT); btns.appendChild(bB); btns.appendChild(bX);
+    const art=document.getElementById('tart'); if(art){ const free=TSTICK.on?null:away; if(free) free.appendChild(art); art.style.display=free?'':'none'; } }   // 1211: the cab art fills the bar the buttons don't use   // top->bottom TRAP · GET BIG · BLAST, always one thumb
   window.setPadHand=function(h){ PADHAND=h==='R'?'R':'L'; try{ LS.setItem('htPadHand',PADHAND); }catch(_){} placePad(); syncPauseToggles(); };
   function applyStick(on){ TSTICK.on=on; TSTICK.x=TSTICK.y=0; document.body.classList.toggle('tstick',on); chip.textContent=on?'TOUCH':'STICK';
     placePad(); try{ LS.setItem('htTouchStick',on?'1':'0'); }catch(_){} tpadLayout(); }
