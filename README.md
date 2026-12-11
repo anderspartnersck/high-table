@@ -1,8 +1,7 @@
 > **Status: Finished title — live on GitHub Pages.**
 > Play: https://anderspartnersck.github.io/high-table/ (the 3D edition: attract, then any key or tap for the menu; every link below is in this repo).
 > Also here: [arcade.html](https://anderspartnersck.github.io/high-table/arcade.html) (attract-mode launcher) ·
-> [garage.html](https://anderspartnersck.github.io/high-table/garage.html) (the cab collection) ·
-> [old-2d.html](https://anderspartnersck.github.io/high-table/old-2d.html) (OLD 2D VERSION, see the bottom).
+> [garage.html](https://anderspartnersck.github.io/high-table/garage.html) (the cab collection).
 
 <img src="sprites/title_high_table.png" alt="ONE-TIMER: THE HIGH TABLE" width="560">
 
@@ -97,13 +96,6 @@ Music & SFX by **Taylor Lyons** and **Joseph Coleman**.
 ---
 
 <sub>RESPEK LOGIC ART UREA</sub>
-
-## ⚠︎ OLD 2D VERSION — NOT THE MAIN GAME
-
-Archived for reference only. It is no longer updated, and nothing new goes into it.
-The game at the top of this page is the real one. This is the original flat-sprite build:
-[OLD 2D VERSION](https://anderspartnersck.github.io/high-table/old-2d.html).
-The old flat top-down is [here](https://anderspartnersck.github.io/high-table/table_temp_engine.html).
 
 [play]: https://anderspartnersck.github.io/high-table/
 [hyscore]: https://anderspartnersck.github.io/high-table/?hyscore
