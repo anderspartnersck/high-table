@@ -910,7 +910,13 @@ function getPads(){ try{ if(PADTOP && window.top!==window && window.top.navigato
   try{ return (navigator.getGamepads&&navigator.getGamepads())||[]; }catch(_){ return []; } }
 const MIRROR2=(CAB2==='p2');   // P2 screen renders the SHARED game from the OPPOSITE END (its own side angle) — a real coord mirror (X+Y flipped through this end's homography), NOT a 180° screen rotation.
 const CARPETINTRO=Q.has('carpetintro');   // 2-UP on a neutral/shared venue: skip the team-arena establish (reads as "both teams") and play a POWERED-UP CARPET intro instead. 1P + the Rivalry Split keep their arena establish (set by 2up.html only for non-split 2P).
-const LINK2=CAB2?new BroadcastChannel('ht2up_'+(Q.get('room')||'q')):null;
+// 1211 PHONES HEAD TO HEAD: ?net = the other player is on ANOTHER phone. link.html (the parent page) owns the WebRTC link and relays;
+//   this frame talks to it through a BroadcastChannel-shaped bridge. Only the parent page is listened to.
+const NET=!!CAB2 && Q.has('net') && window.parent!==window;
+function netBridge(){ const b={ onmessage:null, postMessage:function(m){ try{ parent.postMessage({ht2net:m},'*'); }catch(_){} } };
+  addEventListener('message',function(e){ if(e.source!==parent) return; const d=e.data; if(d&&d.ht2netIn&&typeof d.ht2netIn==='object'&&b.onmessage) b.onmessage({data:d.ht2netIn}); });
+  return b; }
+const LINK2=CAB2?(NET?netBridge():new BroadcastChannel('ht2up_'+(Q.get('room')||'q'))):null;
 let p2in={tx:0.5,ty:1.5,big:false,trap:false,blast:false}, _netState=null, p2blastPrev=false, linkSeen=0;
 let farTrapIn=false, farTrapPad=false, farTrapArmed=false, farGrabPrev=false, farGrabCool=0, farGrabT=0, farShootReq=false;   // P2 TRAP (Joe 2026-10-14: 2-player was P1 three buttons vs P2 two) — mirror of the near trap, human far only
 if(LINK2){ twoP=true;
@@ -3007,7 +3013,8 @@ let steerId=null;   // the finger that steers = the first one that landed on the
 function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier===steerId) return list[i]; } return null; }
 cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
 if(state==='config'){ const t0=e.changedTouches[0]; menuTap((t0.clientX-TBAR),t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
-begin();if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer((t.clientX-TBAR),t.clientY);},{passive:false});
+if(CAB2==='p2'){ if(LINK2&&state!=='play'&&state!=='faceoff'&&state!=='serve') LINK2.postMessage({t:'start'}); } else begin();   // 1211: the guest phone asks the host (it only mirrors)
+if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 ['touchend','touchcancel'].forEach(ev=>cv.addEventListener(ev,e=>{ if(steerTouch(e.changedTouches)) steerId=null; }));
 // PHONE PICKER (Joe 1129: "I dont see a digital stick ... so I cant enact C or up/down stick to enable the raise it mode"): a vertical
@@ -3111,7 +3118,7 @@ function safeInsets(){ var p=document.getElementById('tsafe'); if(!p){ p=documen
   return cs ? { l:parseFloat(cs.paddingLeft)||0, r:parseFloat(cs.paddingRight)||0, b:parseFloat(cs.paddingBottom)||0 } : {l:0,r:0,b:0}; }
 function tpadLayout(){ if(!PADOK) return;
   var land=innerWidth>=innerHeight;
-  TMODE = TOUCHDEV && land && !CAB2;
+  TMODE = TOUCHDEV && land && (!CAB2||NET);   // 1211: a phone in a head-to-head link gets its touch controls
   document.body.classList.toggle('tmode',TMODE);
   var bar=0;
   if(TMODE){
@@ -3143,9 +3150,13 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   }
   function pop(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   let trapGrace=0;   // let go of TRAP while holding the puck -> keep the hold ~0.22s so the SAME thumb can roll onto BLAST
+  if(CAB2==='p2'){   // 1211 PHONES HEAD TO HEAD: the guest phone's buttons are P2's (sent to the host), not the near knocker's
+    press(bT,()=>{ p2local.trap=true; },()=>{ p2local.trap=false; }); press(bB,()=>{ p2local.big=true; pop(bB); },()=>{ p2local.big=false; }); press(bX,()=>{ p2local.blast=true; pop(bX); },()=>{ p2local.blast=false; });
+  } else {
   press(bT, ()=>{ clearTimeout(trapGrace); deckGrab=true; }, ()=>{ clearTimeout(trapGrace); if(puckHeld==='near') trapGrace=setTimeout(()=>{ deckGrab=false; },220); else deckGrab=false; });
   press(bB, ()=>{ if(state==='play'&&!PAUSED&&near.sup>=1){ bigUp(near,PTEAM); pop(bB); } });
   press(bX, ()=>{ if(state==='play'&&!PAUSED){ deckBlast=true; if(near.bm>=1||puckHeld==='near') pop(bX); } });
+  }
   bP.addEventListener('pointerdown',e=>{ e.preventDefault(); if(pausable()||PAUSED) togglePause(); else if(resultExitOK()) backToMenu(); });   // 1211: on a result screen ❚❚ = the keyboard's ESC (back to the menu)
   // ---- THUMBSTICK (8-way). Floating origin: wherever the thumb lands in the zone is centre; past a small
   //   deadzone the drag snaps to one of 8 directions. Drawn from Joe's stick renders: fixed base, a shaft
