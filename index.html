@@ -3049,12 +3049,13 @@ function draw(){
       ctx.shadowBlur=0; drawSeriesBoard(won); }
     else if(TIMED){ctx.fillStyle='#ffe23a';ctx.shadowColor='#ff37c7';ctx.shadowBlur=18;const cl='CASTLE RULES · FINAL'+(otSudden?' · OT':'');fitFont(cl,900,VH*0.05,VW*0.9);ctx.fillText(cl,VW/2,VH*0.40);}
     ctx.fillStyle='#fff';ctx.shadowColor=wc;ctx.shadowBlur=24;ctx.font=`900 ${Math.round(VH*0.075)}px "Helvetica Neue",Arial`;ctx.fillText(MIRROR2?(scoreF+'  –  '+scoreN):(scoreN+'  –  '+scoreF),VW/2,VH*0.5);   // P2's screen: your score first
-    let sub='tap / space to play again';
-    if(CUP.inPlayoff){ sub = won?'tap to claim the unlock':'tap — no unlock'; }
-    else if(CUP.on){ const w=CUP.win+(won?1:0), l=CUP.loss+(won?0:1); sub = (w>=SERIES_WINS||l>=SERIES_WINS)?(twoP?'tap to play again':(w>=SERIES_WINS?(nextLocked()?'tap → UNLOCK PLAYOFF':'tap to RAISE IT'):'tap — series over')):'tap for the next game'; }
+    const GO=TOUCHUI?'tap':'push BLAST';   // 1211: the verb follows the device (desk + stick share the cab's PUSH BLAST, as on the title / side pick)
+    let sub=GO+' to play again';
+    if(CUP.inPlayoff){ sub = won?GO+' to claim the unlock':GO+' — no unlock'; }
+    else if(CUP.on){ const w=CUP.win+(won?1:0), l=CUP.loss+(won?0:1); sub = (w>=SERIES_WINS||l>=SERIES_WINS)?(twoP?GO+' to play again':(w>=SERIES_WINS?(nextLocked()?GO+' → UNLOCK PLAYOFF':GO+' to RAISE IT'):GO+' — series over')):GO+' for the next game'; }
     ctx.shadowBlur=0;ctx.fillStyle='#9fb6c8';ctx.font=`700 ${Math.round(VH*0.038)}px "Helvetica Neue",Arial`;ctx.fillText(sub,VW/2,VH*0.62);
     // an exit has to be VISIBLE or it may as well not exist -- this screen used to offer only a rematch
-    ctx.fillStyle='#6f8496';ctx.font=`700 ${Math.round(VH*0.028)}px "Helvetica Neue",Arial`;ctx.fillText(HYSCORE?'ESC — back to the attract':'ESC — back to the menu',VW/2,VH*0.69);
+    ctx.fillStyle='#6f8496';ctx.font=`700 ${Math.round(VH*0.028)}px "Helvetica Neue",Arial`;{ const EX=TOUCHUI?'❚❚':'ESC / START'; ctx.fillText(EX+(HYSCORE?' — back to the attract':' — back to the menu'),VW/2,VH*0.69); }   // 1211: every device gets the exit it can press (the phone's ❚❚ button, the stick's START)
     ctx.restore();}
   if(state==='select'){ if(selPhase==='puck') drawPuck(); else drawSelect(); }
   if(state==='champion') drawChampion();
@@ -3506,6 +3507,7 @@ function pauseNavPad(gp,BTN){   // BTN passed in by poll(): the button map lives
   if(y&&y!==_pnY) pFocusSet(pFocus+y); _pnY=y;
   const a=!!(gp.buttons[BTN.trap]&&gp.buttons[BTN.trap].pressed), b=!!(gp.buttons[BTN.blast]&&gp.buttons[BTN.blast].pressed);
   if(a&&!_pnA) pActivate(); if(b&&!_pnB) closePause(); _pnA=a; _pnB=b; }
+function resultExitOK(){ return (state==='win'||(state==='champion'&&!INI.on)) && stAge>=WIN_HOLD && !CAB2; }   // 1211: the result screen's exit for ❚❚ / START (after the hold; never mid-initials; 2-UP keeps its own flow)
 function pausable(){ return state==='play'||state==='faceoff'||state==='serve'||state==='goal'; }   // a live match, incl. the goal celebration (Esc there used to drop the mouse with no menu)
 let _pauseAt=0;
 function openPause(){ _pauseAt=performance.now(); PAUSED=true; for(var k in keys)keys[k]=false; mouseDown=false; deckGrab=false; syncPauseToggles(); pauseEl.classList.remove('hidden'); const it=pItems(); pFocusSet(Math.max(0,it.indexOf(document.getElementById('presume')))); _pnA=_pnB=true; escCueOff(); }   // clear held input so nothing sticks across the pause
@@ -3599,7 +3601,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   press(bT, ()=>{ clearTimeout(trapGrace); deckGrab=true; }, ()=>{ clearTimeout(trapGrace); if(puckHeld==='near') trapGrace=setTimeout(()=>{ deckGrab=false; },220); else deckGrab=false; });
   press(bB, ()=>{ if(state==='play'&&!PAUSED&&near.sup>=1){ bigUp(near,PTEAM); pop(bB); } });
   press(bX, ()=>{ if(state==='play'&&!PAUSED){ deckBlast=true; if(near.bm>=1||puckHeld==='near') pop(bX); } });
-  bP.addEventListener('pointerdown',e=>{ e.preventDefault(); if(pausable()||PAUSED) togglePause(); });
+  bP.addEventListener('pointerdown',e=>{ e.preventDefault(); if(pausable()||PAUSED) togglePause(); else if(resultExitOK()) backToMenu(); });   // 1211: on a result screen ❚❚ = the keyboard's ESC (back to the menu)
   // ---- THUMBSTICK (8-way). Floating origin: wherever the thumb lands in the zone is centre; past a small
   //   deadzone the drag snaps to one of 8 directions. Drawn from Joe's stick renders: fixed base, a shaft
   //   from the hole, the ball leaning that way (forward = up and a touch smaller, back = down and bigger).
@@ -3867,8 +3869,8 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
         else if(Math.abs(ax)>DEAD||Math.abs(ay)>DEAD){ SFX.resume(); near.TX=Math.max(0,Math.min(1,0.5+ax*0.5)); near.TY=Math.max(KR,Math.min(1.0,(1-ay)/2)); }   // analog: absolute position
       }
       var any=false; for(var j=0;j<gp.buttons.length;j++){ if(gp.buttons[j]&&gp.buttons[j].pressed){ any=true; break; } }
-      var bst=!!(gp.buttons[BTN.start]&&gp.buttons[BTN.start].pressed);   // START opens/closes the PAUSE MENU mid-match (stick-only cabs need it)
-      if(bst&&!prevStart&&(pausable()||!pauseEl.classList.contains('hidden'))){ togglePause(); } prevStart=bst;
+      var bst=!!(gp.buttons[BTN.start]&&gp.buttons[BTN.start].pressed);   var sx=false;   // 1211: START took the result-screen exit this frame (the any-button advance must not also fire)   // START opens/closes the PAUSE MENU mid-match (stick-only cabs need it)
+      if(bst&&!prevStart&&(pausable()||!pauseEl.classList.contains('hidden'))){ togglePause(); } else if(bst&&!prevStart&&resultExitOK()){ sx=true; backToMenu(); } prevStart=bst;   // 1211: START on a result screen = ESC (back to the menu)
       if(!pauseEl.classList.contains('hidden')) pauseNavPad(gp,BTN);
       if(INI.on&&state==='champion') iniPad(gp);   // stick spins the initials letter   // stick / A / B drive the pause menu (a stick-only cab had no way to reach the rows)
       if(STICK8){   // 3-BUTTON CAB: TRAP (hold) · BLAST (tap) · GET BIG
@@ -3876,10 +3878,10 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
         deckGrab=bt(BTN.trap);
         var bbl=bt(BTN.blast); if(bbl&&!prevBlast)deckBlast=true; prevBlast=bbl;
         var bbg=bt(BTN.big); if(bbg&&!prevBig2&&state==='play'&&near.sup>=1)bigUp(near,PTEAM); prevBig2=bbg;
-        if(any&&!prevAny&&(state==='boot'||state==='splash'||state==='title'||state==='win'||state==='champion'||DEMO))begin(); prevAny=any;
+        if(any&&!prevAny&&!sx&&(state==='boot'||state==='splash'||state==='title'||state==='win'||state==='champion'||DEMO))begin(); prevAny=any;
       } else {
         var gb=(GB!=null)?!!(gp.buttons[GB]&&gp.buttons[GB].pressed):any;   // mapped GET BIG, or any button
-        if(any&&!prevAny&&(state==='boot'||state==='splash'||state==='title'||state==='win'||state==='champion'||DEMO)) begin();
+        if(any&&!prevAny&&!sx&&(state==='boot'||state==='splash'||state==='title'||state==='win'||state==='champion'||DEMO)) begin();
         if(gb&&!prevGB&&state==='play'&&near.sup>=1) bigUp(near,PTEAM);
         prevAny=any; prevGB=gb;
       }
