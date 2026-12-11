@@ -154,6 +154,8 @@
 <script>
 (()=>{
 "use strict";
+// HARDEN 1130: QA hooks (?qa -> window.__td, which can eval) only answer on the dev box: file:, localhost, the LAN rig (lib/store.js LOCAL)
+const DEVBOX=(()=>{ try{ const p=location.protocol||'', h=location.hostname||''; return p==='file:'||/^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(h)||/^(192\.168|10)\./.test(h); }catch(_){ return false; } })();
 
 /* ----- ART HOOKS — any table works here; pick with ?table= (nachos|rivalry|throne|throneuv|killscreen) -- */
 const _TBL={nachos:'table_nachos_top_land',rivalry:'table_rivalry_bg',bees:'table_bees_bg',throne:'table_throne_bg',throneuv:'table_throne_uv',killscreen:'table_killscreen_top'};
@@ -426,9 +428,10 @@ window.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='Enter'){ e.prev
   // Honor the in-cab CONTROLLER MAPPER (gamepad_mapper.html): shared localStorage profile picks the
   // steer axes + deadzone + invert. No profile → the defaults below.
   var M=(function(){ try{ var m=JSON.parse((window.HTStore?HTStore.getItem('highTableGamepad'):null)); return (m&&m.v)?m:null; }catch(e){ return null; } })();
-  var AXX=(M&&M.axisX!=null)?M.axisX:0, AYY=(M&&M.axisY!=null)?M.axisY:1;
+  var _ix=function(v,d){ return (Number.isInteger(v)&&v>=0&&v<32)?v:d; };   // HARDEN 1130: a corrupt map falls back to the default, never NaN / a string index
+  var AXX=_ix(M&&M.axisX,0), AYY=_ix(M&&M.axisY,1);
   var INVX=(M&&M.invertX)?-1:1, INVY=(M&&M.invertY)?-1:1;
-  if(M&&M.deadzone!=null) DEAD=M.deadzone;
+  if(M&&typeof M.deadzone==='number'&&M.deadzone>=0&&M.deadzone<1) DEAD=M.deadzone;
   // Standard pads use the d-pad BUTTONS (12-15), not the hat axis — and a hat resting within range
   // would decode to a phantom direction. So ignore the hat for standard mapping / near-neutral.
   function hat(gp){ if(gp.mapping==='standard') return null; if(gp.axes.length<10) return null; var h=gp.axes[9]; if(h<-1.1||h>1.1||Math.abs(h)<=0.10) return null; var k=Math.round((h+1)/0.2857)&7; return [HX[k],HY[k]]; }
@@ -618,7 +621,7 @@ function step(dt){
 }
 
 // ?qa: read-only hooks for tools/_qa/topdown_surface.mjs (the drawn-table containment + goal-slide check). Inert without ?qa.
-if(new URLSearchParams(location.search).has('qa')) window.__td={
+if(DEVBOX&&new URLSearchParams(location.search).has('qa')) window.__td={
   peek:()=>({state:GAME.state, geo:GEO?GEO.id:null, y:{a:yk.a,b:yk.b}, p:{a:pk.a,b:pk.b}, puck:{a:puck.a,b:puck.b,sink:puck.sink||null}, sY:scoreY, sP:scoreP, goal:GOAL, boards:BOARDS.length, KR, PR}),
   S:(a,b)=>S(a,b), unitAt:(a,b)=>localUnit(a,b),
   poly:()=>{ const out=[], n=24; for(let i=0;i<=n;i++)out.push(S(2*i/n,0)); for(let i=1;i<=n;i++)out.push(S(2,i/n)); for(let i=1;i<=n;i++)out.push(S(2-2*i/n,1)); for(let i=1;i<n;i++)out.push(S(0,1-i/n)); return out; },

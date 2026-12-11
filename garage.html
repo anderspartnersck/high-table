@@ -83,7 +83,7 @@
 const Q=new URLSearchParams(location.search);
 const JAIL=Q.has('jail');
 // campaign progress = the console save (0..4 rungs cleared). ?jail unlocks everything.
-let RUNG=0; try{ RUNG=Math.max(0,Math.min(4,+((window.HTStore?HTStore.getItem('htCampRung'):null)||0))); }catch(e){}
+let RUNG=0; try{ RUNG=Math.max(0,Math.min(4,+((window.HTStore?HTStore.getItem('htCampRung'):null)||0)))||0; }catch(e){}   // ||0: a corrupt save (NaN) reads as rung 0, not 'every cab locked forever'
 // cab registry — beauty-shot (cab_final/, no ext), the game it launches, and the campaign rung that frees it.
 //   unlock:0 = free from the start. RIVALRY 2-up (typo-fixed 0709 art) unlocks at campaign-complete (rung 4).
 const CABS=[

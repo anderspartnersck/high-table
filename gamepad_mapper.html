@@ -172,8 +172,8 @@ dz.addEventListener('input',()=>{ map.deadzone=+dz.value; dzv.textContent=(+dz.v
 
 /* ---- save / reset ---- */
 document.getElementById('save').addEventListener('click',()=>{
-  map.v=1; localStorage.setItem(KEY,JSON.stringify(map));
-  const m=document.getElementById('savedMsg'); m.classList.add('show'); setTimeout(()=>m.classList.remove('show'),2200);
+  map.v=1; let ok=true; try{ localStorage.setItem(KEY,JSON.stringify(map)); }catch(e){ ok=false; }   // HARDEN 1130: blocked / full storage (private mode) must not throw out of SAVE
+  const m=document.getElementById('savedMsg'); if(ok) m.classList.add('show'); setTimeout(()=>m.classList.remove('show'),2200);
   refreshJSON();
 });
 document.getElementById('reset').addEventListener('click',()=>{

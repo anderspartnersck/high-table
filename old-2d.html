@@ -296,6 +296,28 @@
 "use strict";
 const LS=window.HTStore||{getItem(){return null;},setItem(){},removeItem(){},mode:'session'};   // ALL storage goes through lib/store.js (web = saves nothing; app/cab = persists)
 const Q=new URLSearchParams(location.search);
+// HARDEN 1130: the DEV / QA switches (?qa ?autoqa ?qaweak ?tune ?reg ?sbreg ?selall ?est) only answer on the dev box
+//   (file:, localhost, the LAN rig -- the same LOCAL rule as lib/store.js). On the public web they are dropped here, once,
+//   so no ?tune can retune the glide and no ?autoqa&qaweak can slow the CPU on a shared link. Players never use them.
+const DEVBOX=(()=>{ try{ const p=location.protocol||'', h=location.hostname||''; return p==='file:'||/^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(h)||/^(192\.168|10)\./.test(h); }catch(_){ return false; } })();
+if(!DEVBOX) ['qa','autoqa','qaweak','tune','reg','sbreg','selall','est'].forEach(k=>Q.delete(k));
+// PC 1130-161c (Joe: cheat links local-only): the console's cheat links ?unlocks= / ?camprung= answer only on the same DEVBOX
+//   (the console itself runs from file:, the app's capacitor://localhost or the Pi's 127.0.0.1, so earned unlocks still pass). On Pages they are dropped and the game boots normally.
+if(!DEVBOX) ['unlocks','camprung'].forEach(k=>Q.delete(k));
+// HARDEN 1130: saved tuning blobs (FEEL LAB, RINK console, control toggles) are merged key by key. A corrupt or hand-edited
+//   save can't put a string / null / Infinity (JSON 1e999) where the engine keeps a number, or reach __proto__. A save the
+//   game itself wrote has the same keys and types, so it applies exactly as before.
+function finiteDeep(v,d){ if(typeof v==='number') return Number.isFinite(v); if(v&&typeof v==='object'){ if((d|0)>6) return false; for(const k in v){ if(!Object.prototype.hasOwnProperty.call(v,k)) continue; if(!finiteDeep(v[k],(d|0)+1)) return false; } } return true; }
+function safeMerge(dst,src){ if(!dst||!src||typeof src!=='object'||Array.isArray(src)) return dst;
+  for(const k of Object.keys(src)){ if(k==='__proto__'||k==='constructor'||k==='prototype') continue;
+    const v=src[k], cur=dst[k]; if(typeof v==='function'||!finiteDeep(v)) continue;
+    if(cur!==undefined&&cur!==null&&(typeof cur!==typeof v||Array.isArray(cur)!==Array.isArray(v))) continue;
+    dst[k]=v; }
+  return dst; }
+const finiteOr=(v,d)=>{ v=+v; return Number.isFinite(v)?v:d; };
+// HARDEN 1130: cab / deck / console messages are taken only from our own pages (same origin; file: launchers; the localhost
+//   rig). Any other site that frames the game can't press START, GET BIG or flip the AIR / MONO cheats.
+function msgOK(e){ try{ const o=e&&e.origin; if(o===location.origin) return true; if(location.protocol==='file:') return o==='null'||o==='file://'; return DEVBOX&&/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(o||''); }catch(_){ return false; } }
 // CONSOLE SHELL + FILING CABINET (Joe 2026-10-14). SHELL = running inside console.html (it owns the menus + records; we post
 //   events up). CABON = this box keeps a record: the shell, or a closed box (Pi cab / app, lib/store.js persist). The public
 //   web build is neither -> no records, no initials, nothing changes there.
@@ -305,7 +327,8 @@ let TMODE=false, _tpadIR=0, TROT=false;   // TROT: the TURN YOUR PHONE card is u
 let PADHAND='L'; try{ if(LS.getItem('htPadHand')==='R') PADHAND='R'; }catch(_){} { const h=(new URLSearchParams(location.search).get('hand')||'').toLowerCase(); if(h==='right'||h==='r') PADHAND='R'; else if(h==='left'||h==='l') PADHAND='L'; }   // PHONE PAD buttons side (pause menu flop)   // PHONE PAD: touch device held landscape (see tpadLayout)
 const TSTICK={on:false,x:0,y:0};   // PHONE THUMBSTICK: on = stick layout; x,y = snapped 8-way direction (-1..1, y<0 = pushed up)
 const TBL={nachos:'table_nachos_side',bees:'table_bees_side',queens:'table_queens_side',throne:'table_throne_side',bee:'table_bee_side',killscreen:'table_killscreen_side'};
-let tbl=Q.get('table')||'bee';
+const plainKey=(k)=>(typeof k==='string'&&k!==''&&!(k in Object.prototype))?k:null;   // HARDEN 1130: ?table=hasOwnProperty / toString / __proto__ used to look up Object.prototype (a.filter crash, NaN puck)
+let tbl=plainKey(Q.get('table'))||'bee';
 function venueOf(t){return (t==='bees')?'bees':(t==='queens'||t==='throne')?'queens':null;}
 let VENUE=venueOf(tbl);
 // The roster, in build order. The RIVALRY table plays from BOTH ends as two games:
@@ -531,7 +554,7 @@ const Music=(()=>{ if(Q.has('mute')||Q.get('cab2')==='p2') return {kick(){},upda
 let AUDIO_GATE=!Q.has('hyscore')&&(()=>{ try{ const C=window.AudioContext||window.webkitAudioContext; const c=new C(), s=c.state; c.close(); return s!=='running'; }catch(e){ return false; } })(), UNLOCK_PRESS=false, CABHOLD=0;
 // Q781 (Joe 1113): the arcade/HYSCORE build (?hyscore) never arms the gate -- its first press coins straight away; web stays as is.
 ['keydown','mousedown','touchstart'].forEach(ev=>addEventListener(ev,function(e){ if(!AUDIO_GATE||!e.isTrusted) return; AUDIO_GATE=false; UNLOCK_PRESS=true; setTimeout(()=>{UNLOCK_PRESS=false;},0); try{SFX.resume();}catch(_){} try{Music.kick();}catch(_){} },{capture:true,passive:true}));
-addEventListener('message',e=>{ const d=e.data; if(d&&d.cabHold) CABHOLD=performance.now()+d.cabHold*1000; });   // cab_intro: no press counts until its CK ident + reveal are gone
+addEventListener('message',e=>{ if(!msgOK(e))return; const d=e.data; if(d&&d.cabHold){ const h=+d.cabHold; if(Number.isFinite(h)&&h>0) CABHOLD=performance.now()+Math.min(h,30)*1000; } });   // PC 1130-151: a finite 0..30 s hold only (an Infinity / huge hold locked every press for good)   // cab_intro: no press counts until its CK ident + reveal are gone
 
 /* ---- canvas ---- */
 // MONO ⇄ COLOUR CONTROL (Joe 2026-06-19): the whole frame renders to an OFFSCREEN buffer, then the visible
@@ -548,7 +571,7 @@ const MONO_FILTER='grayscale(1) contrast(1.18) brightness(1.05)';
 //   a desktop kills the pad, etc. Buttons (TRAP/BLAST/GET BIG/START) always work; the toggles gate STEERING only.
 //   Persisted in localStorage; launchers preset the default with ?ctrl=stick | mouse | keyboard | all (or comma list).
 const CTRL={mouse:true, keyboard:true, stick:false};   // DEFAULT = the WEB / "candy-arcade" build: mouse + keyboard, stick OFF. Most players are on a laptop with no pad — a phantom/drifting controller must never fight the cursor (Joe 2026-07-11: mouse+kbd builds are the ones people actually play; stick is opt-in per cab).
-try{ const _c=JSON.parse(LS.getItem('htCtrl')); if(_c)Object.assign(CTRL,_c); }catch(e){}
+try{ const _c=JSON.parse(LS.getItem('htCtrl')); if(_c)safeMerge(CTRL,_c); }catch(e){}
 (function(){ var q=Q.get('ctrl');
   if(q){ q=q.toLowerCase();
     if(q==='all'){CTRL.mouse=CTRL.keyboard=CTRL.stick=true;}   // explicit opt-in to the old coexist-everything mode
@@ -605,9 +628,9 @@ function side2Key(name){ var k=HMAP[name]||''; var k2=k.replace(/_side_1$/,'_sid
 function geoKey(){ return (MIRROR2 && side2Key(tbl)) || HMAP[tbl]; }
 var BG = {dx:0,dy:0,dw:0,dh:0,ok:false};
 function homoPreset(){ if(!HOMO||!window.RinkGeo) return null; var p=window.RinkGeo.SIDE_PRESETS[geoKey()]; if(p&&!p.H)window.RinkGeo.rebuildPreset(p); return p||null; }
-try{const sv=JSON.parse(LS.getItem('sideRink.'+tbl));if(sv)Object.assign(RINK,sv);}catch(e){}
+try{const sv=JSON.parse(LS.getItem('sideRink.'+tbl));if(sv)safeMerge(RINK,sv);}catch(e){}
 function setTable(name){ setTableArt(name); applyTablePair(name); }   // + the table's default knocker pairing
-function setTableArt(name){tbl=name;VENUE=venueOf(name);var _art=TBL[name]||TBL.nachos;if(MIRROR2&&side2Key(name))_art=_art.replace(/_side$/,'_side2');load('bg','sprites/'+_art+'.png');let sv=null;try{sv=JSON.parse(LS.getItem('sideRink.'+name));}catch(e){}Object.assign(RINK,presetFor(name),sv||{});venueGoal();GEOM.krMul=KRTBL[name]||1.0;banner((TNAME[name]||name),1.0);}
+function setTableArt(name){if(typeof name!=='string'||name in Object.prototype)name='bee';tbl=name;VENUE=venueOf(name);var _art=TBL[name]||TBL.nachos;if(MIRROR2&&side2Key(name))_art=_art.replace(/_side$/,'_side2');load('bg','sprites/'+_art+'.png');let sv=null;try{sv=JSON.parse(LS.getItem('sideRink.'+name));}catch(e){}Object.assign(RINK,presetFor(name));safeMerge(RINK,sv);venueGoal();GEOM.krMul=KRTBL[name]||1.0;banner((TNAME[name]||name),1.0);}
 const REG=Q.has('reg'); let dragC=-1;
 const SBREG=Q.has('sbreg');   // outline the painted score windows (verify/nudge the matte)
 let ZOOM=1, keyShift=false;
@@ -748,7 +771,7 @@ const AWAY={ bee_afraid:{name:'BEE AFRAID',venue:'bees',knock:'queens',puck:'que
 //   editions are open from the start; progress is the cups you raise, not locks. A future 'taster' edition (the Pass plan) can lock again.
 const ALLACC=(window.HT_EDITION||'all')==='all';
 const UNLOCKED={ bee_afraid:ALLACC||Q.has('jail'), queens_ransom:ALLACC||Q.has('jail'), killscreen:ALLACC||Q.has('jail') };   // session-scoped: ?jail grants all; else earned via playoff; wiped on reload. killscreen = the CASTLE KILLSCREEN bonus table, earned by BEATING THE HIGH TABLE.
-(Q.get('unlocks')||'').split(',').forEach(function(k){ if(k in UNLOCKED) UNLOCKED[k]=true; });   // the console passes what this box has EARNED (filing cabinet)
+(Q.get('unlocks')||'').split(',').forEach(function(k){ if(Object.prototype.hasOwnProperty.call(UNLOCKED,k)) UNLOCKED[k]=true; });   // PC 1130-151: own keys only (?unlocks=constructor wrote a stray key)   // the console passes what this box has EARNED (filing cabinet)
 let champUnlock=null, champUnlockKey=null, champTeam=null, champBonus=null;   // name+key of an unlocked away-game; champTeam = the team the trophy screen crowns (2P: the player who took the series). champBonus='killscreen' when the just-won clinch was on THE HIGH TABLE -> victory-lap into the bonus table.
 function nextLocked(){ if(!UNLOCKED.bee_afraid)return 'bee_afraid'; if(!UNLOCKED.queens_ransom)return 'queens_ransom'; return null; }
 // ===== OLD-TYME CAMPAIGN (1P ladder · side project): win a best-of-7 on each table to unlock the next room;
@@ -762,7 +785,7 @@ const CAMP_RUNGS=[
   {tbl:'throne', name:'THE THRONE ROOM'},
   {tbl:'bees',   name:'THE HONEY HOLE'},
   {tbl:'nachos', name:'PENALTY BOX · THE HIGH TABLE'} ];
-function campLoad(){ if(Q.has('campreset')){ try{LS.removeItem('htCampRung');}catch(e){} return 0; } let r=0; try{ r=Math.max(0,Math.min(4,+(LS.getItem('htCampRung')||0))); }catch(e){ r=0; } const q=+(Q.get('camprung')||0); return Math.max(r, Math.max(0,Math.min(4,q|0))); }   // ?camprung = the console's cabinet rung
+function campLoad(){ if(Q.has('campreset')){ try{LS.removeItem('htCampRung');}catch(e){} return 0; } let r=0; try{ r=Math.max(0,Math.min(4,finiteOr(LS.getItem('htCampRung')||0,0))); }catch(e){ r=0; } const q=+(Q.get('camprung')||0); return Math.max(r, Math.max(0,Math.min(4,q|0))); }   // ?camprung = the console's cabinet rung
 function campSave(){ try{ LS.setItem('htCampRung',campCleared); }catch(e){} }
 let campCleared=CAMP?campLoad():0;   // tables beaten (0..4); 4 = OLD-TYME FREEPLAY unlocked
 // ===== CASTLE RULES (timed 3-period match · "Castle Rules High Table"): 3 periods × 75s, clock runs only in
@@ -793,7 +816,7 @@ function seriesTable(){ const v=RAISE[CUP.variant];
   if(CUP.variant==='standard'&&!twoP&&!CAB2){ if(!CUP.home) CUP.home=rivalryHome(); if(AWAYOF[CUP.home]) return homeAway(CUP.home,CUP.win+CUP.loss); return CUP.home; }
   return v.route[(CUP.win+CUP.loss)%v.route.length]; }
 let CUP={ on:Q.has('cup')||Q.has('raiseit'), variant:(Q.get('raiseit')||'standard'), win:0, loss:0, inPlayoff:false, playoff:null };
-if(!RAISE[CUP.variant]) CUP.variant='standard';
+if(!Object.prototype.hasOwnProperty.call(RAISE,CUP.variant)) CUP.variant='standard';   // PC 1130-151: ?raiseit=constructor / toString / __proto__ passed RAISE[...] and threw every frame (dead game)
 let TARGET=7, champT=0;              // TARGET = goals to win this match (the series sets it per game); champT = trophy-cinematic clock
 let mouseDown=false, puckHeld=null, grabT=0, grabCool=0, grabPrev=false, blastPrev=false, bigPrev1=false, farBigPrev=false, deckGrab=false, deckBlast=false, trapArmed=false;   // TRAP = hold (mouse / C / deck) to catch+charge · BLAST = tap (V / X / deck) to fire / lunge
 addEventListener('blur',function(){ mouseDown=false; if(typeof keys==='object')for(var k in keys)keys[k]=false; });   // clear stuck input on focus loss
@@ -820,6 +843,38 @@ const CPUBLAST=[{nb:0.80,pred:0,wary:0,pick:0.00,ctr:0.00,bigRead:0.15,bigShot2:
                 {nb:0.60,pred:1,wary:0,pick:0.04,ctr:0.55,bigRead:0.65,bigShot2:0.20,bigIdle:0.004},
                 {nb:0.50,pred:1,wary:1,pick:0.09,ctr:0.70,bigRead:0.75,bigShot2:0.55,bigIdle:0.004}];
 const CPUV=Q.get('cpuverbs')!=='0';
+// CPU PERSONAS (1129 ORDER 143, ?cpu=personas, OFF by default: without it CPUPERS is null, nothing below runs and the CPU is
+//   byte-identical). Each tier is a PERSON with a style and one or two weaknesses a player can learn and beat (names and lines:
+//   docs/CPU-PERSONAS-143.md). Only the CPU's existing levers move: speed + lead (DIFFS), read / lean / wrong / trap / hold
+//   (CPUSOUL), BLAST + GET BIG judgement (CPUBLAST), how far it tracks the puck across its mouth (track, base 0.30), how deep it
+//   guards (guard, base 0.22), how much it eases off with a lead (coast / floor, the anti-snowball's 0.11 / 0.62) and its clear/shot
+//   mix (mix = rollFarPlan's weights). The player, both meters (BLAST 20 s, GET BIG 7 s) and the rules are untouched.
+//   Gate: tools/_qa/cpu_personas.mjs (Q=&cpu=personas).
+const CPUPERS=(Q.get('cpu')==='personas')?[
+  {who:'ROOKIE: the puck chaser',  d:{spd:5.0,lead:0.0},  s:{trap:0.04},                     b:{nb:1.0,pick:0.00,wary:0,ctr:0.00},
+   track:0.55, guard:0.30, coast:0.11, floor:0.62, mix:null},   // chases the puck across, sits off its mouth, BLASTs the moment it can, almost never TRAPs
+  {who:'PRO: the banker',          d:{spd:13.5,lead:0.06}, s:{},                          b:{},
+   track:0.30, guard:0.22, coast:0.90, floor:0.20, mix:{deep:{hold:0.05,poke:0.15,carom:0.45,blast:0.35,attack:0.00}, open:{hold:0.06,poke:0.10,carom:0.40,blast:0.14,attack:0.30}}},   // fast with a short read, but loves the rail bank and coasts hard once it is ahead
+  {who:'ALL-STAR: the reader',     d:{spd:16.0,lead:0.10}, s:{read:0.90,trap:0.50,hold:0.80}, b:{nb:1.0,pick:0.00,wary:0,ctr:0.90,bigRead:0.90},
+   track:0.30, guard:0.20, coast:0.11, floor:0.62, mix:null}]:null;   // reads you and TRAPs well, but spends BLAST the moment it lines up, even into a BIG mallet (a READ sends it back)
+if(CPUPERS) CPUPERS.forEach((p,i)=>{ Object.assign(DIFFS[i],p.d); Object.assign(CPUSOUL[i],p.s); Object.assign(CPUBLAST[i],p.b); });
+// EASE THE LADDER (1201 ORDER 189, Joe 1201: "we dont want walls"): PRO and ALL-STAR were walls for a human-like player (the
+//   0.2 s human proxy won ROOKIE 66% / PRO 8% / ALL-STAR 1%). They are eased with HUMAN levers only, judged by that proxy (tools/_qa/cpu_tiers.mjs):
+//   react = how late the CPU SEES the puck (s; a hand-eye lag like yours: it plays where the puck WAS, then catches up) ·
+//   read / lead = how well it reads your shot side and leads a live shot · wrong = how fast it recovers from a wrong read ·
+//   nb / trap = how often it commits to a BLAST / a TRAP. Same speed caps, same physics, same meters, same rules for you; no
+//   rubber-band and no puck help. ROOKIE is untouched.
+//   THE HARD SET IS KEPT (Joe 1201: "hang onto this cpu code"): DIFFS / CPUSOUL / CPUBLAST above are the 1123-1130 tiers, untouched;
+//   ?cpu=hard (alias ?cpu=old) plays them exactly (tag ht-cpu-hard-1201; gate tools/_qa/cpu_hard_identity.mjs), and ?cpu=personas
+//   still layers the 143 personas on them. The eased numbers live only in CPUEASE below.
+const CPUOLD=Q.get('cpu')==='hard'||Q.get('cpu')==='old';
+const CPUEASE=[{react:0},{react:0.07},{react:0.09}];   // ROOKIE untouched · PRO sees the puck 0.07 s late · ALL-STAR 0.09 s (fitted by the human proxy, 300 seeded games a tier)
+if(!CPUOLD&&!CPUPERS) CPUEASE.forEach((e,i)=>{ if(e.d) Object.assign(DIFFS[i],e.d); if(e.s) Object.assign(CPUSOUL[i],e.s); if(e.b) Object.assign(CPUBLAST[i],e.b); });
+const CPUREACT=CPUEASE.map(e=>(CPUOLD||CPUPERS)?0:(e.react||0)), cpuSeen=[];
+function cpuSee(r){ if(!(r>0)){ cpuSeen.length=0; return puck; }   // no lag: the puck itself (the old CPU, byte for byte)
+  cpuSeen.push({t:clock,X:puck.X,Y:puck.Y,vX:puck.vX,vY:puck.vY,blT:puck.blT,blO:puck.blO});
+  while(cpuSeen.length>1 && cpuSeen[1].t<=clock-r) cpuSeen.shift();
+  return cpuSeen[0]; }
 // 2P MIRROR (1124, HT-4004): single-screen P2 now drives its mallet EXACTLY like P1 -- the same glide spring (glideFar, the
 //   2-UP host's mirror of glideKnocker), the same key speed (1.6), the same target range, the same deke-and-screen, the same
 //   faceoff home. It used to ride a snap-follow moveKnocker(P2FOLLOW) at key speed 1.5 and got the CPU's centre-rush at every
@@ -1047,10 +1102,10 @@ const BIGX={ cd:7.0, dur:1.4 };   // GET BIG is a TIMER: cd s to refill (both si
 //   the far mouth so a trapped shot can't dribble sideways into your own net (the old own-goal-rally cause). aim=0
 //   = straight off the knocker (old behavior); 1 = dead at the goal.
 const TRAP={ catch:1.25, charge:0.9, powMin:1.0, powMax:1.9, aim:0.10 };   // aim 0.35 -> 0.10 (Joe 1123, Q3744): a trapped shot keeps YOUR swing (aim a corner, bank it) instead of being pulled to the keeper; trapped shots scored 1.4-9% at 0.35
-try{ const g=JSON.parse(LS.getItem('sideGlide')); if(g&&g.accel&&g.damp){ GLIDE.accel=g.accel; GLIDE.damp=g.damp; } }catch(e){}
+try{ const g=JSON.parse(LS.getItem('sideGlide')); if(g&&g.accel&&g.damp&&Number.isFinite(g.accel)&&Number.isFinite(g.damp)){ GLIDE.accel=g.accel; GLIDE.damp=g.damp; } }catch(e){}
 // THE FEEL LAB HOOK (Joe 2026-06-19): expose every feel knob on window so FEEL LAB.html can drive the LIVE
 //   engine through an iframe (zero divergence — the lab tunes the real objects). Saved blob re-applies on boot.
-try{ const f=JSON.parse(LS.getItem('htFeel')); if(f){ if(f.GLIDE)Object.assign(GLIDE,f.GLIDE); if(f.REACH)Object.assign(REACH,f.REACH); if(f.AIR)Object.assign(AIR,f.AIR); if(f.CONTACT)Object.assign(CONTACT,f.CONTACT); if(f.GEOM)Object.assign(GEOM,f.GEOM); if(f.KDEPTH)Object.assign(KDEPTH,f.KDEPTH); if(f.BLAST)Object.assign(BLAST,f.BLAST); if(f.KNOCK)Object.assign(KNOCK,f.KNOCK); if(f.TRAP)Object.assign(TRAP,f.TRAP); if(f.BLASTX)Object.assign(BLASTX,f.BLASTX); if(f.BIGX)Object.assign(BIGX,f.BIGX); } }catch(e){}
+try{ const f=JSON.parse(LS.getItem('htFeel')); if(f){ if(f.GLIDE)safeMerge(GLIDE,f.GLIDE); if(f.REACH)safeMerge(REACH,f.REACH); if(f.AIR)safeMerge(AIR,f.AIR); if(f.CONTACT)safeMerge(CONTACT,f.CONTACT); if(f.GEOM)safeMerge(GEOM,f.GEOM); if(f.KDEPTH)safeMerge(KDEPTH,f.KDEPTH); if(f.BLAST)safeMerge(BLAST,f.BLAST); if(f.KNOCK)safeMerge(KNOCK,f.KNOCK); if(f.TRAP)safeMerge(TRAP,f.TRAP); if(f.BLASTX)safeMerge(BLASTX,f.BLASTX); if(f.BIGX)safeMerge(BIGX,f.BIGX); } }catch(e){}
 window.HT_FEEL={ GLIDE, REACH, AIR, CONTACT, GEOM, KDEPTH, BLAST, KNOCK, TRAP, BLASTX, BLASTM, BIGX, pause(){ PAUSED=!PAUSED; return PAUSED; }, paused(){ return PAUSED; }, save(){ try{ LS.setItem('htFeel',JSON.stringify({GLIDE,REACH,AIR:{on:AIR.on,push:AIR.push,roll:AIR.roll},CONTACT,GEOM,KDEPTH,BLAST,KNOCK,TRAP,BLASTX,BIGX})); }catch(e){} } };
 // PER-TABLE knocker scale (Joe 2026-06-19: "they're all different — a feature, not a bug"). Each table can carry
 //   its own knocker size to match its art/feel; setTable loads it into GEOM.krMul (the FEEL LAB still overrides live).
@@ -1187,11 +1242,11 @@ function cpuAimBlast(){ const open=(near.X<0.5?1:-1); far.blAim=0.5+(Math.random
 //   and not a wall: BLAST (hard, straight-ish), CAROM (bank it off a rail), POKE (soft clear, keep it live),
 //   HOLD (sag back onto the mouth and wait for a cleaner puck — the "wary of rushing centre" branch).
 //   Mouth defence itself is the caller's default; this only fires when the CPU commits to play the puck.
-function rollFarPlan(deep){
+function rollFarPlan(deep,mix){
   const r=Math.random();
   // DEEP (puck near MY goal) = clear, biased UP THE MIDDLE (less rail-banking). Off my own end the CPU has the
   //   puck and goes on OFFENCE: ATTACK = a real shot at a corner of the opponent's mouth (sim10k-tuned).
-  const w = deep ? {hold:0.05,poke:0.23,carom:0.14,blast:0.58,attack:0.00}   // hold 0.12->0.05: CPU clears instead of sitting on a settled puck (kills forever-games)
+  const w = mix ? (deep?mix.deep:mix.open) : deep ? {hold:0.05,poke:0.23,carom:0.14,blast:0.58,attack:0.00}   // hold 0.12->0.05: CPU clears instead of sitting on a settled puck (kills forever-games)
                  : {hold:0.06,poke:0.13,carom:0.10,blast:0.21,attack:0.50};   // hold 0.15->0.06 + attack 0.42->0.50: CPU takes the shot more
   let a=r, style; if((a-=w.hold)<0)style='hold'; else if((a-=w.poke)<0)style='poke'; else if((a-=w.carom)<0)style='carom'; else if((a-=w.blast)<0)style='blast'; else style='attack';
   const jit=(Math.random()-0.5)*0.26, life=0.42+Math.random()*0.26;
@@ -1339,32 +1394,33 @@ function step(dt){
   } else {
     if(settle>0) settle-=dt;
     const D=DIFFS[DIFF];
+    const pS=cpuSee(CPUREACT[DIFF]);                         // 1201-189: what the CPU SEES of the puck (its reaction lag; pS === puck at 0)
     // ANTI-SNOWBALL (Joe 2026-06-16): the orientation learning curve makes mistakes cluster, and a
     // sharp CPU used to punish them into hat tricks. Ease the CPU by how far AHEAD it is, plus a
     // brief SETTLE beat right after it scores so a fumble costs ONE goal, not three. Accuracy still
     // matters — this only blunts the runaway; the CPU never becomes a pushover.
     const margin=Math.max(0, scoreF-scoreN);
-    let ease=Math.max(0.62, 1-margin*0.11);                  // each goal of lead slows + dulls the CPU
+    let ease=Math.max(CPUPERS?CPUPERS[DIFF].floor:0.62, 1-margin*(CPUPERS?CPUPERS[DIFF].coast:0.11));                  // each goal of lead slows + dulls the CPU
     if(settle>0) ease=Math.min(ease,0.55);                   // post-goal grace: sit back, let the player re-orient
     if(AUTOQA && Q.has('qaweak')) ease*=0.3;                 // QA ONLY: a slowed CPU so the autopilot can reach the series-WIN / playoff / champion paths
     // ---- DECISION TREE (Joe 2026-06-19): protect the mouth first, be wary of rushing centre, and when it
     //   DOES engage a playable puck, vary the clear (blast / carom / poke / hold) via rollFarPlan. The fast-
     //   shot interception is left as-is (reading a live shot is the part that should stay reactive).
-    const pspd=Math.hypot(puck.vX,puck.vY), HALF=AR*0.5;
-    const onMine = puck.Y>HALF;
-    const deep   = puck.Y>AR-0.55;                              // puck near MY goal -> act now
-    const loose  = Math.abs(puck.Y-HALF)<0.12 && pspd<0.85;     // neutral drop at centre
+    const pspd=Math.hypot(pS.vX,pS.vY), HALF=AR*0.5;
+    const onMine = pS.Y>HALF;
+    const deep   = pS.Y>AR-0.55;                              // puck near MY goal -> act now
+    const loose  = Math.abs(pS.Y-HALF)<0.12 && pspd<0.85;     // neutral drop at centre
     const fastIn = onMine && pspd>=0.7;                         // a live shot incoming
     let cX, cY, spd=D.spd*ease;
     const S=CPUSOUL[DIFF];
     // DEFAULT = PROTECT THE MOUTH: sit goal-side, slide with the puck's lane, a small screen shuffle.
-    cX = lerp(0.5, puck.X, 0.30) + Math.sin(clock*1.7)*0.03;  cY = AR-0.22;
+    cX = lerp(0.5, pS.X, CPUPERS?CPUPERS[DIFF].track:0.30) + Math.sin(clock*1.7)*0.03;  cY = AR-(CPUPERS?CPUPERS[DIFF].guard:0.22);
     if(CPUV){ if(cpuRead.t>0) cpuRead.t-=dt;
       // READ (the yomi soul): you're lined up behind a puck on YOUR half -> the CPU guesses where that line meets its
       //   mouth and COMMITS its guard there. A right read = a ready save; a wrong one leaves it leaning the other way.
-      if(!onMine && cpuRead.t<=0 && settle<=0){ const dx=puck.X-near.X, dy=puck.Y-near.Y;
+      if(!onMine && cpuRead.t<=0 && settle<=0){ const dx=pS.X-near.X, dy=pS.Y-near.Y;
         if(dy>0.02 && Math.hypot(dx,dy/(CONTACT.kyStretch||1))<0.20){
-          const lane=Math.max(-1,Math.min(1,(puck.X+dx/dy*(AR-puck.Y)-0.5)/GOAL));   // where your line meets my goal, in half-mouths
+          const lane=Math.max(-1,Math.min(1,(pS.X+dx/dy*(AR-pS.Y)-0.5)/GOAL));   // where your line meets my goal, in half-mouths
           cpuRead.right=Math.random()<S.read;
           const side=cpuRead.right?lane:-(Math.sign(lane)||(Math.random()<0.5?1:-1))*Math.max(0.5,Math.abs(lane));
           cpuRead.x=0.5+side*GOAL*0.75; cpuRead.t=0.9; } }
@@ -1379,36 +1435,36 @@ function step(dt){
     }
     else if(farRetreat>0){ far.plan=null; if(CPUV) farTrapIn=false; }   // just-broke-out: hold the mouth, don't re-pin the puck
     else if(settle<=0 && fastIn){                               // live shot -> intercept with lead (unchanged reaction)
-      cX = puck.X + puck.vX*D.lead*ease; cY = Math.min(AR-KR, puck.Y+0.16); far.plan=null;
+      cX = pS.X + pS.vX*D.lead*ease; cY = Math.min(AR-KR, pS.Y+0.16); far.plan=null;
       if(CPUV){ farTrapIn=false; if(cpuRead.t>0 && !cpuRead.right) spd*=S.wrong;   // leaning the wrong way: slow to recover
-        if(!cpuRead.bigRolled && puck.vY>0){ cpuRead.bigRolled=true; const hot=puck.blT>0&&puck.blO==='n', pB=hot?CPUBLAST[DIFF].bigRead:CPUBLAST[DIFF].bigShot2; if(far.sup>=1 && Math.random()<pB) bigUp(far,OTEAM);
+        if(!cpuRead.bigRolled && pS.vY>0){ cpuRead.bigRolled=true; const hot=pS.blT>0&&pS.blO==='n', pB=hot?CPUBLAST[DIFF].bigRead:CPUBLAST[DIFF].bigShot2; if(far.sup>=1 && Math.random()<pB) bigUp(far,OTEAM);
           if(hot && far.bm>=1 && Math.random()<CPUBLAST[DIFF].ctr){ far.blAim=null; startBlast(far); } } }   // meet the shot BIG · or COUNTER-STRIKE a hot puck
-      if(CPUV && CPUBLAST[DIFF].pred && puck.blT>0 && puck.blO==='n' && puck.vY>0.05){   // PRO / ALL-STAR: SEE the bank -- fold the blast's line off the side rails to where it meets my mouth
-        const yT=AR-0.16, lo=PR, w=1-2*PR; let u=(puck.X+puck.vX*(yT-puck.Y)/puck.vY-lo)%(2*w); if(u<0) u+=2*w;
+      if(CPUV && CPUBLAST[DIFF].pred && pS.blT>0 && pS.blO==='n' && pS.vY>0.05){   // PRO / ALL-STAR: SEE the bank -- fold the blast's line off the side rails to where it meets my mouth
+        const yT=AR-0.16, lo=PR, w=1-2*PR; let u=(pS.X+pS.vX*(yT-pS.Y)/pS.vY-lo)%(2*w); if(u<0) u+=2*w;
         const P=CPUBLAST[DIFF].pred; cX=lerp(cX,lo+(u>w?2*w-u:u),P); cY=lerp(cY,Math.max(far.Y-0.02,Math.min(AR-KR,yT)),P); }
     } else if(settle<=0 && (onMine || loose)){                  // a slow puck I can choose to play
-      if(!far.plan || far.plan.until<clock) far.plan=rollFarPlan(deep);
+      if(!far.plan || far.plan.until<clock) far.plan=rollFarPlan(deep,CPUPERS&&CPUPERS[DIFF].mix);
       const pl=far.plan;
       if(pl.style==='hold'){                                    // wary of centre: sag onto the mouth, wait
-        cX = lerp(0.5, puck.X, 0.5); cY = AR-0.26; spd = D.spd*ease*0.8;
+        cX = lerp(0.5, pS.X, 0.5); cY = AR-0.26; spd = D.spd*ease*0.8;
       } else {
-        const behind = far.Y > puck.Y + KR*0.4;                // goal-side of the puck yet?
-        const pinned = puck.Y > AR-KR-0.06;                     // jammed against the back rail — can't get goal-side of it
+        const behind = far.Y > pS.Y + KR*0.4;                // goal-side of the puck yet?
+        const pinned = pS.Y > AR-KR-0.06;                     // jammed against the back rail — can't get goal-side of it
         if(pinned){                                                                    // jammed on the back rail
           if(pl.pinCommit==null) pl.pinCommit=Math.random()<0.5;   // LATCH the coin ONCE per plan (~0.5s). Was Math.random() re-rolled EVERY FRAME → the target flickered between commit/back-off → the mallet trembled on the puck and never committed = the "CPU gets stuck" bug (Fable-found 2026-07-16).
-          const ownMouth = Math.abs(puck.X-0.5)<GOAL+PR;           // in front of my OWN net there's no rail — never ram the puck goalward; clear it sideways instead
-          if(pl.pinCommit && !ownMouth){ cX = puck.X; cY = AR-KR*0.5; spd = D.spd*ease*1.1; }  // COMMIT — shove it off the rail
-          else { cX = lerp(0.5,puck.X,0.4); cY = AR-0.24; spd = D.spd*ease*0.8; }      // else back off — the cushion + anti-stall free it
+          const ownMouth = Math.abs(pS.X-0.5)<GOAL+PR;           // in front of my OWN net there's no rail — never ram the puck goalward; clear it sideways instead
+          if(pl.pinCommit && !ownMouth){ cX = pS.X; cY = AR-KR*0.5; spd = D.spd*ease*1.1; }  // COMMIT — shove it off the rail
+          else { cX = lerp(0.5,pS.X,0.4); cY = AR-0.24; spd = D.spd*ease*0.8; }      // else back off — the cushion + anti-stall free it
         }
         else if(CPUV && pl.trapGo && behind){                                           // TRAP: ease onto the puck and catch it
-          cX = puck.X; cY = Math.min(AR-KR, puck.Y+0.06); spd = D.spd*ease*0.7; farTrapIn = true;
+          cX = pS.X; cY = Math.min(AR-KR, pS.Y+0.06); spd = D.spd*ease*0.7; farTrapIn = true;
           // shoot at the OPEN side of your mouth (away from your mallet) on a read; else a coin flip
           if(pl.shotX==null){ const open=(near.X<0.5?1:-1); pl.shotX=0.5+(Math.random()<S.read?open:(Math.random()<0.5?1:-1))*GOAL*0.7; } cpuRead.shotX=pl.shotX; }
-        else if(!behind){ cX = puck.X; cY = Math.min(AR-KR, puck.Y+0.22); }          // get behind it first
+        else if(!behind){ cX = pS.X; cY = Math.min(AR-KR, pS.Y+0.22); }          // get behind it first
         else { cX = pl.aimX; cY = Math.max(HALF, pl.aimY); spd = D.spd*ease*pl.power;    // drive THROUGH toward the aim
           if(CPUV && pl.style!=='poke' && pl.blastRoll==null && far.bm>=1){   // BLAST: a LOADED meter + the puck lined up in front -> wind up and strike
-            const ahead=far.Y-puck.Y; if(ahead>0 && ahead<0.28 && Math.abs(puck.X-far.X)<0.12 && Math.abs(near.X-0.5)>=CPUBLAST[DIFF].pick && !(CPUBLAST[DIFF].wary && (near.big>0 || near.vY>BLASTX.readV*0.8))){ pl.blastRoll=Math.random()<CPUBLAST[DIFF].nb; if(pl.blastRoll){ cpuAimBlast(); startBlast(far); } } } }
-        if(CPUV && pl.trapGo==null && !pinned && pspd<0.9 && (pl.style==='attack'||pl.style==='blast') && Math.hypot(puck.X-far.X,puck.Y-far.Y)<0.30) pl.trapGo=Math.random()<S.trap;   // roll TRAP once per plan
+            const ahead=far.Y-pS.Y; if(ahead>0 && ahead<0.28 && Math.abs(pS.X-far.X)<0.12 && Math.abs(near.X-0.5)>=CPUBLAST[DIFF].pick && !(CPUBLAST[DIFF].wary && (near.big>0 || near.vY>BLASTX.readV*0.8))){ pl.blastRoll=Math.random()<CPUBLAST[DIFF].nb; if(pl.blastRoll){ cpuAimBlast(); startBlast(far); } } } }
+        if(CPUV && pl.trapGo==null && !pinned && pspd<0.9 && (pl.style==='attack'||pl.style==='blast') && Math.hypot(pS.X-far.X,pS.Y-far.Y)<0.30) pl.trapGo=Math.random()<S.trap;   // roll TRAP once per plan
       }
     } else far.plan=null;                                       // puck on the player's half -> pure mouth guard
     if(CPUV && puckHeld!=='far' && !(far.plan&&far.plan.trapGo)) farTrapIn=false;
@@ -1418,7 +1474,7 @@ function step(dt){
       if(far.lungeT>0) farLungeMove(dt);                        // the CPU's BLAST = the same lunge P2 gets
       else { const oy=far.Y; moveKnocker(far, cX, cY, spd, dt);
         if(oy<HALF){ far.Y=Math.min(far.Y, oy+BLAST.retract*dt); far.vY=Math.min(far.vY, BLAST.retractVCap); } } }   // back from a lunge: ease home, capped own-goal-ward velocity (mirror of the near retract)
-    if(far.sup>=1 && settle<=0 && margin<=0 && puck.Y>AR*0.6 && Math.random()<(CPUV?CPUBLAST[DIFF].bigIdle:0.04)) bigUp(far,OTEAM);
+    if(far.sup>=1 && settle<=0 && margin<=0 && pS.Y>AR*0.6 && Math.random()<(CPUV?CPUBLAST[DIFF].bigIdle:0.04)) bigUp(far,OTEAM);
     if(CPUV && near.windT>0 && !near._readRolled){ near._readRolled=true; if(far.sup>=1 && Math.random()<CPUBLAST[DIFF].bigRead) bigUp(far,OTEAM); }   // reads YOUR wind-up   // CPU only unleashes GET BIG when NOT ahead and not in grace
   }
   // TRAP (near/Bees): hold mouse / Z / deck-TRAP to catch the puck dead on your half (it charges while held).
@@ -2843,7 +2899,7 @@ function begin(){
 (function(){ try{ if(!DIRECT && !Q.has('noboot')){ state='boot'; bootT=0; bootSmash=false; try{Music.kick();}catch(_){} }   // fresh launch (no ?go/demo/cab2) plays the self-contained boot intro over the bed; cabs/?go boot straight in
   if(TUNE)tuneHUD(); if(Q.get('p2'))twoP=true; var d=Q.get('diff'); if(d!=null&&d!=='')DIFF=Math.max(0,Math.min(2,+d|0));
   // CAB BOOT (?go): set the table + knocker + puck directly so a cab can drop straight into a match without the menu.
-  if(Q.has('go')||CAB2){ var kn=Q.get('knocker'), tb=Q.get('table'), pk=Q.get('puck');
+  if(Q.has('go')||CAB2){ var kn=plainKey(Q.get('knocker')), tb=plainKey(Q.get('table')), pk=plainKey(Q.get('puck'));
     var KMAP={white:['knocker_white_34',true],bees:['knocker_yellow_34',false],queens:['knocker_purple_34',false],ice:['knocker_blue_34',true],turf:['knocker_green_34',true],red:['knocker_red_34',true],orange:['knocker_orange_34',true],royal:['knocker_royal_34',true]};
     var perPlayer = !!(CAB2 || (twoP && (Q.get('p1knock')||Q.get('p2knock'))));   // 2-up / 2P: near=P1, far=P2 via p1knock/p2knock is the ONLY knocker path. Running setMatchKnockers TOO fired a 2nd async load onto IMG.near/far/nearB/farB and RACED it → the "SIDE 2 = two queens" bug (SIDE 2's contrast-load = queens sometimes won).
     if(!perPlayer && kn&&KSPR[kn]){ var tm=Q.get('team'), isQ=tm?(tm==='queens'):(tb==='queens'||tb==='throne');
@@ -2855,8 +2911,8 @@ function begin(){
       var p1t=(Q.get('p1team')||'queens'), p2t=(Q.get('p2team')||'bees');
       var KLU={}; CFG_KNOCKS.forEach(function(K){ KLU[K.k]={sp:K.sp.replace(/_34$/,''),flat:K.flat}; }); KLU.house=KLU.white;   // catalog calls the white skin 'house'
       var KCOL={white:'#dfefff',house:'#dfefff',bees:'#ffe23a',queens:'#b14cff',ice:'#27a0ff',turf:'#39ff7a',red:'#e64a4a',orange:'#ff9a3c',royal:'#5a86fa'};
-      var p1k=Q.get('p1knock')||(p1t==='queens'?'queens':'bees'); if(!KLU[p1k])p1k=(p1t==='queens'?'queens':'bees');
-      var p2k=Q.get('p2knock')||oppKnock(p1k); if(!KLU[p2k])p2k=(p2t==='queens'?'queens':'bees');   // P2 unspecified → the CONTRAST of P1 (not a fixed team default); explicit ?p2knock still wins
+      var p1k=plainKey(Q.get('p1knock'))||(p1t==='queens'?'queens':'bees'); if(!KLU[p1k])p1k=(p1t==='queens'?'queens':'bees');
+      var p2k=plainKey(Q.get('p2knock'))||oppKnock(p1k); if(!KLU[p2k])p2k=(p2t==='queens'?'queens':'bees');   // P2 unspecified → the CONTRAST of P1 (not a fixed team default); explicit ?p2knock still wins
       load('near','sprites/'+KLU[p1k].sp+'_34.png'); load('nearB','sprites/'+KLU[p1k].sp+'_bottom.png');
       load('far','sprites/'+KLU[p2k].sp+'_34.png'); load('farB','sprites/'+KLU[p2k].sp+'_bottom.png');
       PTEAM=p1t; OTEAM=p2t; near.flat=!!KLU[p1k].flat; far.flat=!!KLU[p2k].flat; NEARGLOW=KCOL[p1k]||tcol(p1t); FARGLOW=KCOL[p2k]||tcol(p2t); NEARK=p1k; FARK=p2k; }
@@ -3127,7 +3183,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
 
 pauseEl.addEventListener('click',e=>{ if(e.target===pauseEl && performance.now()-_pauseAt>500) closePause(); });   // the half-second guard: on a phone the PAUSE tap's own follow-up click lands on this backdrop and shut the menu the instant it opened   // click the dim backdrop to resume
 // cab/deck wrapper talks to the game over postMessage: START, and the GET BIG deck button.
-addEventListener('message',e=>{ const d=e.data; if(!d||!d.bk)return;
+addEventListener('message',e=>{ if(!msgOK(e))return; const d=e.data; if(!d||!d.bk)return;
   if(d.bk===' '||d.bk==='Enter'||d.bk==='start') begin();
   else if(d.bk==='big'){ if(CAB2==='p2') p2local.big=true; else if(state==='play'&&near.sup>=1) bigUp(near,PTEAM); }   // client deck = far GET BIG (held flag -> host); host deck = near GET BIG
   else if(d.bk==='bigup'){ if(CAB2==='p2') p2local.big=false; }
@@ -3199,10 +3255,11 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
   // Honor the in-cab CONTROLLER MAPPER (gamepad_mapper.html): shared localStorage profile picks the
   // steer axes + deadzone + (optional) dedicated GET BIG button. No profile → defaults below.
   var M=(function(){ try{ var m=JSON.parse(LS.getItem('highTableGamepad')); return (m&&m.v)?m:null; }catch(e){ return null; } })();
-  var AXX=(M&&M.axisX!=null)?M.axisX:0, AYY=(M&&M.axisY!=null)?M.axisY:1;
+  var _ix=function(v,d){ return (Number.isInteger(v)&&v>=0&&v<32)?v:d; };   // HARDEN 1130: a corrupt map falls back to the default, never NaN / a string index
+  var AXX=_ix(M&&M.axisX,0), AYY=_ix(M&&M.axisY,1);
   var INVX=(M&&M.invertX)?-1:1, INVY=(M&&M.invertY)?-1:1;
-  if(M&&M.deadzone!=null) DEAD=M.deadzone;
-  var GB=(M&&M.buttons&&M.buttons.getbig!=null)?M.buttons.getbig:7;   // GET BIG = RT (button 7) by default; any-button fallback below
+  if(M&&typeof M.deadzone==='number'&&M.deadzone>=0&&M.deadzone<1) DEAD=M.deadzone;
+  var GB=_ix(M&&M.buttons&&M.buttons.getbig,7);   // GET BIG = RT (button 7) by default; any-button fallback below
   var STICK8=(Q.get('stick')!=='analog'), STSPD=1.6;   // 8-WAY is the DEFAULT for our digital arcade sticks (F300/8BitDo): direction → velocity steering. ?stick=analog opts into the old absolute mapping.
   // FEEL CALIBRATION (the "bend the controller toward the mouse" knobs):
   //  PADEASE = how fast the stick speed ramps in/out (lower = floatier accel, higher = snappier). The mouse
@@ -3210,8 +3267,8 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
   //  PADPROP = use analog PUSH DEPTH as speed (8BitDo feathers slow→fast like a mouse; the digital F300 is
   //  always full, so it just gets the ease-in). Tunable live: ?padease= / ?padprop=0, persists in LS.
   var PADEASE=14, PADPROP=true;
-  try{ var _fc=JSON.parse(LS.getItem('sidePadFeel')||'null'); if(_fc){ if(_fc.ease) PADEASE=_fc.ease; if(_fc.prop!=null) PADPROP=!!_fc.prop; } }catch(_){}
-  if(Q.get('padease')!=null) PADEASE=+Q.get('padease')||PADEASE;
+  try{ var _fc=JSON.parse(LS.getItem('sidePadFeel')||'null'); if(_fc){ if(finiteOr(_fc.ease,0)>0) PADEASE=finiteOr(_fc.ease,PADEASE); if(_fc.prop!=null) PADPROP=!!_fc.prop; } }catch(_){}
+  if(Q.get('padease')!=null && finiteOr(Q.get('padease'),0)>0) PADEASE=finiteOr(Q.get('padease'),0);   // PC 1130-151: a NEGATIVE ease made the stick ramp diverge (|1-e|>1 each frame) -> Infinity -> NaN knocker
   if(Q.get('padprop')!=null) PADPROP=Q.get('padprop')!=='0';
   // 4-WAY vs 8-WAY restrictor: 4-way keeps ONLY the dominant axis (no diagonals) so "straight up" doesn't bleed sideways = smoother cardinal moves. ?stick=4way, or press Y to toggle live; persists in LS.
   var WAYS=8; try{ var _w=LS.getItem('sideStickWays'); if(_w==='4'||_w==='8') WAYS=+_w; }catch(_){}   // 8-WAY default (knocker needs the diagonals); press Y for 4-way restrictor, or ?stick=4way
@@ -3231,7 +3288,7 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
     return Math.abs(k._svx)>1e-4||Math.abs(k._svy)>1e-4; }
   var c2k={}, _cPrevSt=null;   // the 2-UP CLIENT's own stick state (its far is overwritten by the host's net state every frame)
   // 3-BUTTON CAB defaults — A=TRAP (catch/hold) · B=BLAST (fire) · RT=GET BIG (team power). Overridable by the saved map (highTableGamepad).
-  var BTN={trap:(M&&M.buttons&&M.buttons.trap!=null)?M.buttons.trap:0, big:(M&&M.buttons&&M.buttons.big!=null)?M.buttons.big:1, blast:(M&&M.buttons&&M.buttons.blast!=null)?M.buttons.blast:7, start:(M&&M.buttons&&M.buttons.start!=null)?M.buttons.start:9};   // A=TRAP · B=GET BIG · RT=BLAST (Joe's cab layout, F300 + 8BitDo)
+  var _mb=(M&&M.buttons)||{}; var BTN={trap:_ix(_mb.trap,0), big:_ix(_mb.big,1), blast:_ix(_mb.blast,7), start:_ix(_mb.start,9)};   // A=TRAP · B=GET BIG · RT=BLAST (Joe's cab layout, F300 + 8BitDo)
   var prevBlast=false, prevBig2=false, prevFarBig=false, prevFarBlast=false, prevAnyC=false, prevStart=false;
   // CONTROLLER PAIRING (KILLBOX → localStorage 'ckPads'): resolve P1/P2 by DEVICE id, so plug order
   // and right-stick mode never matter. Cached + refreshed on 'storage' — NEVER read per frame (chugs).

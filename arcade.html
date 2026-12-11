@@ -519,7 +519,9 @@ function toBack(){ flashCut(); gameEl.src='about:blank'; show('menu'); startMusi
 backEl.addEventListener('click',toBack);
 
 // cab relay (hyscore_1up.html): forward deck {bk} down, game {ht:'ready'} up
-addEventListener('message',function(e){var d=e.data;if(!d)return;
+// HARDEN 1130: relay only our own pages' messages (same origin, file: launchers, the localhost rig), never another site's
+function msgOK(e){try{var o=e&&e.origin;if(o===location.origin)return true;if(location.protocol==='file:')return o==='null'||o==='file://';return /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(location.hostname||'')&&/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(o||'');}catch(_){return false;}}
+addEventListener('message',function(e){if(!msgOK(e))return;var d=e.data;if(!d)return;
   if(d.bk){try{gameEl.contentWindow.postMessage(d,'*');}catch(_){}}
   else if(d.ht&&parent!==window){try{parent.postMessage(d,'*');}catch(_){}}
 });
