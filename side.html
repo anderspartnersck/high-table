@@ -3055,7 +3055,7 @@ function draw(){
     else if(CUP.on){ const w=CUP.win+(won?1:0), l=CUP.loss+(won?0:1); sub = (w>=SERIES_WINS||l>=SERIES_WINS)?(twoP?GO+' to play again':(w>=SERIES_WINS?(nextLocked()?GO+' → UNLOCK PLAYOFF':GO+' to RAISE IT'):GO+' — series over')):GO+' for the next game'; }
     ctx.shadowBlur=0;ctx.fillStyle='#9fb6c8';ctx.font=`700 ${Math.round(VH*0.038)}px "Helvetica Neue",Arial`;ctx.fillText(sub,VW/2,VH*0.62);
     // an exit has to be VISIBLE or it may as well not exist -- this screen used to offer only a rematch
-    ctx.fillStyle='#6f8496';ctx.font=`700 ${Math.round(VH*0.028)}px "Helvetica Neue",Arial`;{ const EX=TOUCHUI?'❚❚':'ESC / START'; ctx.fillText(EX+(HYSCORE?' — back to the attract':' — back to the menu'),VW/2,VH*0.69); }   // 1211: every device gets the exit it can press (the phone's ❚❚ button, the stick's START)
+    ctx.fillStyle='#6f8496';ctx.font=`700 ${Math.round(VH*0.028)}px "Helvetica Neue",Arial`;if(!CAB2||UP2HOME){ const EX=CAB2?'START':(TOUCHUI?'❚❚':'ESC / START'); ctx.fillText(EX+(HYSCORE?' — back to the attract':' — back to the menu'),VW/2,VH*0.69); }   // 2-UP: only when the console launched it (else there is nowhere to go)   // 1211: every device gets the exit it can press (the phone's ❚❚ button, the stick's START)
     ctx.restore();}
   if(state==='select'){ if(selPhase==='puck') drawPuck(); else drawSelect(); }
   if(state==='champion') drawChampion();
@@ -3481,7 +3481,7 @@ addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==
     if(t){ tuneHUD(); return; } }
   // ESC on the WIN / CHAMPION screens leaves to the menu. Without this the only action there was a
   // rematch of the same venue, so a jailbreak session could never get back to the table picker.
-  if(e.key==='Escape' && (state==='win'||state==='champion')){ e.preventDefault(); backToMenu(); return; }
+  if(e.key==='Escape' && (state==='win'||state==='champion')){ e.preventDefault(); if(CAB2){ if(UP2HOME) try{ parent.postMessage({ht:'menu'},'*'); }catch(_){} return; } backToMenu(); return; }   // 1211: 2-UP = the page's way home (a 2-UP frame must not open its own picker)
   if(e.key==='Escape' && HOMEURL && (REEL||state==='boot'||state==='splash'||state==='inter'||state==='board'||state==='title')){ e.preventDefault(); location.href=HOMEURL; return; }   // owner: ESC on the attract = back to the console
   if((e.key==='Escape'||e.key.toLowerCase()==='p') && (pausable() || !pauseEl.classList.contains('hidden'))){ e.preventDefault(); togglePause(); return; }   // PAUSE MENU (active match only, so 'win' rematch + title 2P toggle below are untouched)
   if((state==='title')&&e.key.toLowerCase()==='p'){twoP=!twoP;return;}if(state==='select'&&e.key==='ArrowLeft'){selCycle(-1);return;}if(state==='select'&&e.key==='ArrowRight'){selCycle(1);return;}if(state==='config'&&e.key==='ArrowLeft'){cfgCycle(-1);return;}if(state==='config'&&e.key==='ArrowRight'){cfgCycle(1);return;}if(state==='config'&&e.key==='ArrowUp'){cfgRowMove(-1);return;}if(state==='config'&&e.key==='ArrowDown'){cfgRowMove(1);return;}if(state==='select'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){if(selPhase!=='venue')selBack();else if(!CAMP)engineCycleMode();return;}   /* 1122 Joe (master f0d9556): ↕ must cycle EXHIBITION → RAISE IT → CASTLE RULES on the table beat, as the chip says (was back-out only) */if(!CAMP&&(state==='title'||(state==='select'&&selPhase!=='puck'))&&e.key.toLowerCase()==='c'){engineCycleMode();return;}if((state==='title')&&e.key.toLowerCase()==='t'){setTable(TKEYS[(TKEYS.indexOf(tbl)+1)%TKEYS.length]);return;}if(e.key.toLowerCase()==='m'&&!((twoP||CAB2)&&(state==='play'||state==='faceoff'||state==='serve'))){MONO=!MONO;banner(MONO?'MONOCHROME':'COLOR',0.8);return;}if(e.key.toLowerCase()==='y'){const w=window.__toggleWays?window.__toggleWays():8;banner(w+'-WAY STICK',1.0);return;}if(state==='play'&&!DEMO&&near.sup>=1&&(e.key===' '||e.key.toLowerCase()==='f')){e.preventDefault();bigUp(near,PTEAM);return;}if(state==='play'&&twoP&&!CAB2&&far.sup>=1&&(e.key==='Enter'||e.key==='/')){e.preventDefault();bigUp(far,OTEAM);return;}if(REG&&e.key.toLowerCase()==='s'){try{LS.setItem('sideRink.'+tbl,JSON.stringify(RINK));}catch(_){}const j=JSON.stringify({nearY:+RINK.nearY.toFixed(3),farY:+RINK.farY.toFixed(3),nearHalf:+RINK.nearHalf.toFixed(3),farHalf:+RINK.farHalf.toFixed(3),cx:+RINK.cx.toFixed(3)});console.log('RINKPRESET '+tbl+':  '+j);banner('SAVED '+(TNAME[tbl]||tbl),1.2);return;}if(REG&&e.key.toLowerCase()==='r'){try{LS.removeItem('sideRink.'+tbl);}catch(_){}location.reload();return;}if(e.key>='1'&&e.key<='3'&&(state==='title'||state==='win'))DIFF=+e.key-1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}begin();}});
@@ -3507,6 +3507,7 @@ function pauseNavPad(gp,BTN){   // BTN passed in by poll(): the button map lives
   if(y&&y!==_pnY) pFocusSet(pFocus+y); _pnY=y;
   const a=!!(gp.buttons[BTN.trap]&&gp.buttons[BTN.trap].pressed), b=!!(gp.buttons[BTN.blast]&&gp.buttons[BTN.blast].pressed);
   if(a&&!_pnA) pActivate(); if(b&&!_pnB) closePause(); _pnA=a; _pnB=b; }
+const UP2HOME=Q.has('up2home'); let _rst='';   // 1211: a 2-UP match launched from the console (2up.html passes it): START / ESC on a result screen go back to the console
 function resultExitOK(){ return (state==='win'||(state==='champion'&&!INI.on)) && stAge>=WIN_HOLD && !CAB2; }   // 1211: the result screen's exit for ❚❚ / START (after the hold; never mid-initials; 2-UP keeps its own flow)
 function pausable(){ return state==='play'||state==='faceoff'||state==='serve'||state==='goal'; }   // a live match, incl. the goal celebration (Esc there used to drop the mouse with no menu)
 let _pauseAt=0;
@@ -3734,7 +3735,8 @@ function drawInitials(col){ const g=iniGeom(); ctx.save(); ctx.textAlign='center
 function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   // only when embedded in a cab shell (node/headless has no parent)
   const k=(CAB2==='p2')?far:near; const rdy=(state==='play'&&k.sup>=1);
   if(rdy!==_rdy){ _rdy=rdy; try{ parent.postMessage({ht:'ready',on:rdy},'*'); }catch(_){} }   // LOCAL player's GET BIG readiness (far on the client) -> each solo deck glows
-  if(scoreN!==_sn||scoreF!==_sf){ _sn=scoreN; _sf=scoreF; try{ parent.postMessage({ht:'score',n:scoreN,f:scoreF},'*'); }catch(_){} } }   // mirror the live score onto the PANEL's painted score windows
+  if(scoreN!==_sn||scoreF!==_sf){ _sn=scoreN; _sf=scoreF; try{ parent.postMessage({ht:'score',n:scoreN,f:scoreF},'*'); }catch(_){} }
+  if(CAB2==='p1'&&UP2HOME&&state!==_rst){ _rst=state; try{ parent.postMessage({ht:'state',s:state},'*'); }catch(_){} } }   // 1211: the 2-UP page takes START home on a result screen   // mirror the live score onto the PANEL's painted score windows
 /* ---- GAMEPAD (Mayflash F300 / 8BitDo etc.): left stick / d-pad steers the near (Bees) knocker;
    ANY button starts / rematches, and in play fires GET BIG when the super meter is full. P2 stays
    keyboard. Put the pad in a PC mode (F300 → XInput; 8BitDo → START+X for X-INPUT). DirectInput/
