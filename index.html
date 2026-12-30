@@ -181,6 +181,8 @@
   #tzone{display:none;pointer-events:auto;touch-action:none;position:relative;width:100%;flex:1;max-height:72%}
   #tzone canvas{position:absolute;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none}
   body.tstick #tzone{display:block}
+  #tzone::before{content:'';position:absolute;inset:0 -64px calc(-1*var(--btn,84px)*.28 - 14px)}   /* 1230: a thumb landing beside or under the stick still takes it */
+  .tb::before{content:'';position:absolute;inset:-9px;border-radius:50%}
   body.tstick #tpad .col{gap:calc(var(--btn,84px)*0.34)}
   #tchip{position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(env(safe-area-inset-right) + 10px);pointer-events:auto;touch-action:none;
     padding:0 11px;height:30px;border-radius:15px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,16,.6);color:#ffe23a;font:900 11px/28px "Helvetica Neue",Arial;letter-spacing:.1em}
@@ -340,7 +342,7 @@ const SHELL=Q.has('shell') && window.parent!==window;
 const CABON=SHELL || (LS.mode==='persist' && !!window.HTCabinet);
 let TMODE=false, _tpadIR=0, TROT=false;   // TROT: the TURN YOUR PHONE card is up (portrait phone) -- the boot ident waits behind it
 let PADHAND='L'; try{ if(LS.getItem('htPadHand')==='R') PADHAND='R'; }catch(_){} { const h=(new URLSearchParams(location.search).get('hand')||'').toLowerCase(); if(h==='right'||h==='r') PADHAND='R'; else if(h==='left'||h==='l') PADHAND='L'; }   // PHONE PAD buttons side (pause menu flop)   // PHONE PAD: touch device held landscape (see tpadLayout)
-const TSTICK={on:false,x:0,y:0};   // PHONE THUMBSTICK: on = stick layout; x,y = snapped 8-way direction (-1..1, y<0 = pushed up)
+const TSTICK={on:false,x:0,y:0,mag:0};   // PHONE THUMBSTICK: on = stick layout; x,y = snapped 8-way direction (-1..1, y<0 = pushed up)
 const TBL={nachos:'table_nachos_side',bees:'table_bees_side',queens:'table_queens_side',throne:'table_throne_side',bee:'table_bee_side',killscreen:'table_killscreen_side'};
 const plainKey=(k)=>(typeof k==='string'&&k!==''&&!(k in Object.prototype))?k:null;   // HARDEN 1130: ?table=hasOwnProperty / toString / __proto__ used to look up Object.prototype (a.filter crash, NaN puck)
 let tbl=plainKey(Q.get('table'))||'bee';
@@ -885,7 +887,13 @@ if(CPUPERS) CPUPERS.forEach((p,i)=>{ Object.assign(DIFFS[i],p.d); Object.assign(
 const CPUOLD=Q.get('cpu')==='hard'||Q.get('cpu')==='old';
 const CPUEASE=[{react:0},{react:0.07},{react:0.09}];   // ROOKIE untouched · PRO sees the puck 0.07 s late · ALL-STAR 0.09 s (fitted by the human proxy, 300 seeded games a tier)
 if(!CPUOLD&&!CPUPERS) CPUEASE.forEach((e,i)=>{ if(e.d) Object.assign(DIFFS[i],e.d); if(e.s) Object.assign(CPUSOUL[i],e.s); if(e.b) Object.assign(CPUBLAST[i],e.b); });
-const CPUREACT=CPUEASE.map(e=>(CPUOLD||CPUPERS)?0:(e.react||0)), cpuSeen=[];
+// CPU PRESS (1230, the DEFAULT; Joe: "push the different CPU after your tests are ok with it"; ?cpu=eased = the 11 Dec CPU). Player feedback: "CPU guards goal too much, protects especially when
+//   up 3". Measured: it sat on its goal ~48-59% of live play at EVERY score, and each goal of lead only made it slower (0.67x at +3), which
+//   reads as sitting on the lead. PRESS: (1) while the puck is on YOUR half it steps up off its line to `up` and back, never while you
+//   are lined up to shoot or the puck is coming; (2) ahead, it does not slow down: it gambles, stepping further out (`gam` a goal of lead)
+//   and shooting more, so a lead OPENS its net instead of closing it. Same speed cap, same physics, no puck help.
+const CPUPRESS=(!CPUOLD&&!CPUPERS&&Q.get('cpu')!=='eased')?[{up:0.35,gam:0.05,shoot:0.16},{up:0.46,gam:0.06,shoot:0.18,react:0.055},{up:0.40,gam:0.07,shoot:0.16,react:0.087}]:null;
+const CPUREACT=CPUEASE.map((e,i)=>(CPUOLD||CPUPERS)?0:((CPUPRESS&&CPUPRESS[i].react)||e.react||0)), cpuSeen=[];
 function cpuSee(r){ if(!(r>0)){ cpuSeen.length=0; return puck; }   // no lag: the puck itself (the old CPU, byte for byte)
   cpuSeen.push({t:clock,X:puck.X,Y:puck.Y,vX:puck.vX,vY:puck.vY,blT:puck.blT,blO:puck.blO});
   while(cpuSeen.length>1 && cpuSeen[1].t<=clock-r) cpuSeen.shift();
@@ -915,7 +923,7 @@ const CARPETINTRO=Q.has('carpetintro');   // 2-UP on a neutral/shared venue: ski
 // 1211 PHONES HEAD TO HEAD: ?net = the other player is on ANOTHER phone. link.html (the parent page) owns the WebRTC link and relays;
 //   this frame talks to it through a BroadcastChannel-shaped bridge. Only the parent page is listened to.
 const NET=!!CAB2 && Q.has('net') && window.parent!==window;
-function netBridge(){ const b={ onmessage:null, postMessage:function(m){ try{ parent.postMessage({ht2net:m},'*'); }catch(_){} } };
+function netBridge(){ const b={ onmessage:null, postMessage:function(m){ try{ parent.postMessage({ht2net:m},location.origin==='null'?'*':location.origin); }catch(_){} } };
   addEventListener('message',function(e){ if(e.source!==parent) return; const d=e.data; if(d&&d.ht2netIn&&typeof d.ht2netIn==='object'&&b.onmessage) b.onmessage({data:d.ht2netIn}); });
   return b; }
 const LINK2=CAB2?(NET?netBridge():new BroadcastChannel('ht2up_'+(Q.get('room')||'q'))):null;
@@ -925,7 +933,7 @@ if(LINK2){ twoP=true;
   LINK2.onmessage=(e)=>{ const m=e.data; if(!m)return; linkSeen=performance.now();   // any message from the other screen = it's alive (drives the link badge)
     if(CAB2==='p1'){ if(m.t==='start'){ if(state==='title'||state==='win'||state==='champion') begin(); }
       else if(m.t==='in') clientIn(m.d);                                       // P2's pointer / deck buttons / its own pad (was sent, never read)
-      else if(m.t==='key'){ keys[m.k]=!!m.d; } }                               // a key typed while SIDE 2 had focus -> the host reads it like its own   // 2-UP: the HOST window reads BOTH sticks locally (8BitDo=P1, F300=P2) so only ONE focused window needs the controllers; the 2nd monitor is a pure display. Channel input is ignored — only a remote START/rematch is honored.
+      else if(m.t==='key'&&!NET&&typeof m.k==='string'&&m.k.length<=12){ keys[m.k]=!!m.d; } }   /* 1212 security read: over the PHONE link (NET) a guest never types on the host (it sends 'in'); only the same-machine 2-UP 2nd window relays keys */                               // a key typed while SIDE 2 had focus -> the host reads it like its own   // 2-UP: the HOST window reads BOTH sticks locally (8BitDo=P1, F300=P2) so only ONE focused window needs the controllers; the 2nd monitor is a pure display. Channel input is ignored — only a remote START/rematch is honored.
     else if(CAB2==='p2'&&m.t==='st'){ _netState=m.d; } };
 }
 // HOST: glide the far knocker toward P2's target (mirror of the near glide; clamps to far's half).
@@ -968,12 +976,26 @@ function applyNetState(){ const m=_netState; if(!m)return;
   far.X=m.fx;far.Y=m.fy;far.sup=m.fs;far.big=m.fb;far.hitT=m.fh;far.celebT=m.fc;far.celebLife=m.fl;far.bm=m.fbm||0;far.windT=m.fw||0;far.strT=m.fst||0;puck.blT=m.pbt||0;puck.blO=m.pbo||null;foHold=!!m.foh;
   scoreN=m.sn;scoreF=m.sf;state=m.st;foT=m.fo;foDropped=m.fd;msg=m.mg;msgT=m.mt;flashT=m.flt;flashCol=m.flc;shake=m.sh;
   estT=m.es;est0=m.e0;estImg=m.ei;ZOOM=m.zm;MONO=m.mo;clock=m.ck; }
+// PHONE STICK feel (1230). k._tsvx/_tsvy = eased target velocity in STICK space (+x right, +y down).
+const TSOLD=Q.get('tsfeel')==='old', TSF={spd:2.4,slow:0.45,ease:30,stop:0.05};   // spd = full push (rink widths/s) · slow = share of it at the edge of the dead zone · ease = ramp · stop = carry after a release (s)
+function tstickVel(k,dt){ const n=(TSTICK.x&&TSTICK.y)?0.7071:1, sp=(TSOLD?1.6:TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag))*n, e=Math.min(1,dt*(TSOLD?12:TSF.ease));
+  k._tsvx=(k._tsvx||0); k._tsvy=(k._tsvy||0);
+  if(!TSOLD&&!TSTICK.x) k._tsvx=0; else k._tsvx+=(TSTICK.x*sp-k._tsvx)*e;
+  if(!TSOLD&&!TSTICK.y) k._tsvy=0; else k._tsvy+=(TSTICK.y*sp-k._tsvy)*e; }
+// the GUEST phone of a head-to-head link: its stick steers p2local (this frame never runs step()); its view is flipped, so right = world-left
+const _p2st={};
+function p2Stick(dt){ if(!(TSTICK.on&&TMODE)) return; tstickVel(_p2st,dt);
+  if(TSTICK.x&&(p2local.tx-far.X)*-TSTICK.x<0) p2local.tx=far.X; else if(!TSTICK.x&&_p2st.x) p2local.tx=far.X;
+  if(TSTICK.y&&(p2local.ty-far.Y)*TSTICK.y<0) p2local.ty=far.Y; else if(!TSTICK.y&&_p2st.y) p2local.ty=far.Y;
+  _p2st.x=TSTICK.x; _p2st.y=TSTICK.y;
+  p2local.tx=Math.max(0,Math.min(1,p2local.tx-_p2st._tsvx*dt)); p2local.ty=Math.max(AR*0.5,Math.min(AR-KR,p2local.ty+_p2st._tsvy*dt)); }
 function sendP2Input(){ if(LINK2) LINK2.postMessage({t:'in',d:p2local}); }
 // 2-UP INPUT (2026-10-07). The client streams p2local every frame; the host now APPLIES it, but only what CHANGED,
 //   so an idle client never overrides P2's stick (which the host reads itself) -- last input wins.
 let _cin=null, _p2kb=false, _p2kl=false;
 function clientIn(d){ if(!d) return; const o=_cin||{};
-  if(d.tx!==o.tx||d.ty!==o.ty){ p2in.tx=d.tx; p2in.ty=d.ty; }
+  if(!Number.isFinite(d.tx)||!Number.isFinite(d.ty)) return;   /* 1212 security read: a malformed / hostile packet can't put NaN into the host's sim */
+  if(d.tx!==o.tx||d.ty!==o.ty){ p2in.tx=Math.max(0,Math.min(1,d.tx)); p2in.ty=Math.max(0,Math.min(AR,d.ty)); }
   if(!!d.big!==!!o.big) p2in.big=!!d.big;
   if(!!d.blast!==!!o.blast) p2in.blast=!!d.blast;
   if(!!d.trap!==!!o.trap) p2in.trap=!!d.trap;
@@ -1263,6 +1285,8 @@ function cpuAimBlast(){ const open=(near.X<0.5?1:-1); far.blAim=0.5+(Math.random
 //   and not a wall: BLAST (hard, straight-ish), CAROM (bank it off a rail), POKE (soft clear, keep it live),
 //   HOLD (sag back onto the mouth and wait for a cleaner puck — the "wary of rushing centre" branch).
 //   Mouth defence itself is the caller's default; this only fires when the CPU commits to play the puck.
+function pressMix(deep,margin){ if(deep) return null; const a=CPUPRESS[DIFF].shoot+Math.min(3,margin)*0.05;   // off its own end: fewer pokes / holds, more shots
+  return {open:{hold:0.02,poke:Math.max(0.02,0.13-a*0.5),carom:0.12,blast:0.20,attack:1}}; }   // attack takes whatever is left of the roll
 function rollFarPlan(deep,mix){
   const r=Math.random();
   // DEEP (puck near MY goal) = clear, biased UP THE MIDDLE (less rail-banking). Off my own end the CPU has the
@@ -1348,7 +1372,7 @@ function step(dt){
   // the middle, the way a defender decoys then recovers to cover. Gentle, so you can still hold
   // off-centre to bait; it switches OFF the instant the puck crosses to your half, so live defence
   // keeps full, accurate control. This also bends the lateral sweep into a slight return arc.
-  if(puck.Y>AR*0.5){ near.TX += (0.5-near.TX)*Math.min(0.5,2.0*dt); }
+  if(puck.Y>AR*0.5 && !(TSTICK.on&&TMODE&&TSTICK.x&&!TSOLD)){ near.TX += (0.5-near.TX)*Math.min(0.5,2.0*dt); }   // 1230: never against a phone stick you are pushing sideways
   // KEYBOARD STEERING (Joe 2026-06-22) — WASD drives the player knocker as a velocity nudge to its target (the
   //   glide spring still carries it); arrows join in 1-player (P2 owns the arrows in 2-up). Up = forward (smaller
   //   TY), matching the mouse. Gated by CTRL.keyboard so a stick/mouse cab isn't fighting stray key presses.
@@ -1363,9 +1387,13 @@ function step(dt){
       near.TX=Math.max(0,Math.min(1,near.TX+kvx*ksp*kn*dt)); near.TY=Math.max(KR,Math.min(1.0,near.TY-kvy*ksp*kn*dt)); } }
   // PHONE THUMBSTICK (Joe 2026-10-07): 8-way, same feel as the cab stick -- direction -> eased velocity on the
   //   target, the glide spring still carries the knocker. Push UP = forward (up-table), like the real stick.
-  if(TSTICK.on && TMODE){ var tk=Math.min(1,dt*12), tn=(TSTICK.x&&TSTICK.y)?0.7071:1;
-    near._tsvx=(near._tsvx||0)+((TSTICK.x*1.6*tn)-(near._tsvx||0))*tk;
-    near._tsvy=(near._tsvy||0)+((TSTICK.y*1.6*tn)-(near._tsvy||0))*tk;
+  //   1230 (player feedback: the stick is slow next to a finger): faster ramp + top speed, push depth = speed (like the cab pads), and
+  //   the target never makes you wait: a reversal starts from where the knocker IS, a release stops it there. ?tsfeel=old = the 1007 feel.
+  if(TSTICK.on && TMODE){ tstickVel(near,dt);
+    if(!TSOLD){
+      if(TSTICK.x && (near.TX-near.X)*TSTICK.x<0) near.TX=near.X; else if(!TSTICK.x && near._tsx) near.TX=near.X+(near.gvX||0)*TSF.stop;
+      if(!(near.lungeT>0)){ if(TSTICK.y && (near.TY-near.Y)*-TSTICK.y<0) near.TY=near.Y; else if(!TSTICK.y && near._tsy) near.TY=near.Y+(near.gvY||0)*TSF.stop; } }
+    near._tsx=TSTICK.x; near._tsy=TSTICK.y;
     if(Math.abs(near._tsvx)>1e-4||Math.abs(near._tsvy)>1e-4){
       near.TX=Math.max(0,Math.min(1,near.TX+near._tsvx*dt)); if(!(near.lungeT>0)) near.TY=Math.max(KR,Math.min(1.0,near.TY-near._tsvy*dt)); } }
   // player control: BLAST LUNGE = a forward dash across centre · else GLIDE to the hand
@@ -1422,6 +1450,7 @@ function step(dt){
     // matters — this only blunts the runaway; the CPU never becomes a pushover.
     const margin=Math.max(0, scoreF-scoreN);
     let ease=Math.max(CPUPERS?CPUPERS[DIFF].floor:0.62, 1-margin*(CPUPERS?CPUPERS[DIFF].coast:0.11));                  // each goal of lead slows + dulls the CPU
+    if(CPUPRESS) ease=1;                                     // 1230: a lead is spent on risk (see CPUPRESS), not on going slow
     if(settle>0) ease=Math.min(ease,0.55);                   // post-goal grace: sit back, let the player re-orient
     if(AUTOQA && Q.has('qaweak')) ease*=0.3;                 // QA ONLY: a slowed CPU so the autopilot can reach the series-WIN / playoff / champion paths
     // ---- DECISION TREE (Joe 2026-06-19): protect the mouth first, be wary of rushing centre, and when it
@@ -1436,6 +1465,9 @@ function step(dt){
     const S=CPUSOUL[DIFF];
     // DEFAULT = PROTECT THE MOUTH: sit goal-side, slide with the puck's lane, a small screen shuffle.
     cX = lerp(0.5, pS.X, CPUPERS?CPUPERS[DIFF].track:0.30) + Math.sin(clock*1.7)*0.03;  cY = AR-(CPUPERS?CPUPERS[DIFF].guard:0.22);
+    if(CPUPRESS && !onMine && settle<=0 && farRetreat<=0){ const G=CPUPRESS[DIFF];   // step up and take the space
+      const dx=pS.X-near.X, dy=pS.Y-near.Y, armed=dy>0.02&&Math.hypot(dx,dy)<0.24, coming=pS.vY>0.9;   // you are on the puck / it is on its way: get home
+      if(!armed && !coming) cY=AR-Math.min(0.78, G.up+Math.min(3,margin)*G.gam+Math.sin(clock*0.9)*0.08); }
     if(CPUV){ if(cpuRead.t>0) cpuRead.t-=dt;
       // READ (the yomi soul): you're lined up behind a puck on YOUR half -> the CPU guesses where that line meets its
       //   mouth and COMMITS its guard there. A right read = a ready save; a wrong one leaves it leaning the other way.
@@ -1464,7 +1496,7 @@ function step(dt){
         const yT=AR-0.16, lo=PR, w=1-2*PR; let u=(pS.X+pS.vX*(yT-pS.Y)/pS.vY-lo)%(2*w); if(u<0) u+=2*w;
         const P=CPUBLAST[DIFF].pred; cX=lerp(cX,lo+(u>w?2*w-u:u),P); cY=lerp(cY,Math.max(far.Y-0.02,Math.min(AR-KR,yT)),P); }
     } else if(settle<=0 && (onMine || loose)){                  // a slow puck I can choose to play
-      if(!far.plan || far.plan.until<clock) far.plan=rollFarPlan(deep,CPUPERS&&CPUPERS[DIFF].mix);
+      if(!far.plan || far.plan.until<clock) far.plan=rollFarPlan(deep,CPUPRESS?pressMix(deep,margin):(CPUPERS&&CPUPERS[DIFF].mix));
       const pl=far.plan;
       if(pl.style==='hold'){                                    // wary of centre: sag onto the mouth, wait
         cX = lerp(0.5, pS.X, 0.5); cY = AR-0.26; spd = D.spd*ease*0.8;
@@ -1967,7 +1999,13 @@ function hudPlate(name,fv,rd,py,qa){
 //   region get it PAINTED over their raw green panels; tables without get it subtly at top-centre. Same wiring.
 // matte ONE digit INTO a painted lit screen (no covering plate — the screen IS the art): printed-LCD dark digit,
 // emboss highlight, white pop-flash when it ticks. scr=green|orange tints the digit body to read on that screen.
-function scoreDigit(n,cx,cy,dh,pop,scr){ const sz=dh*0.80*(1+0.32*pop);
+// WHO'S WHO (1230, player note: "hard to know whose score is whose"; Joe: PLAYER 1 / CPU "over the score within the green box ... not outside it or on the frames").
+//   Same printed-dark ink as the digit; maxW keeps the words inside the lit window.
+function scoreWho(){ const p2=twoP||MIRROR2; return MIRROR2?['PLAYER 2','PLAYER 1']:['PLAYER 1',p2?'PLAYER 2':'CPU']; }
+function scoreLabel(txt,cx,cy,dh,maxW,scr){ let sz=Math.max(8,dh*0.27); ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=`900 ${sz}px "Helvetica Neue",Arial`; const w=ctx.measureText('PLAYER 1').width; if(w>maxW){ sz*=maxW/w; ctx.font=`900 ${sz}px "Helvetica Neue",Arial`; }   // both sides share one size
+  ctx.fillStyle = scr==='orange' ? 'rgba(34,14,0,0.96)' : 'rgba(5,26,6,0.96)'; ctx.fillText(txt,cx,cy-dh*0.275); ctx.restore(); }
+function scoreDigit(n,cx,cy,dh,pop,scr){ const sz=dh*0.66*(1+0.32*pop); cy+=dh*0.15;
   ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`900 ${Math.round(sz)}px "Helvetica Neue",Arial`;
   ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.fillText(n,cx+sz*0.025,cy+sz*0.03);                       // emboss highlight (lit screen)
   ctx.fillStyle = scr==='orange' ? 'rgba(34,14,0,0.96)' : 'rgba(5,26,6,0.96)';                          // printed dark digit on the screen
@@ -1993,9 +2031,10 @@ function drawScoreboard(){
   const R=sbRect(), c=R.painted?R.c:null;   // P2's mirror end uses _side2 window coords where they differ (throne)
   if(c && BG.ok){ const lx=BG.dx+c.L*BG.dw, rx=BG.dx+c.R*BG.dw, my=BG.dy+c.cy*BG.dh, dh=c.h*BG.dh;     // matte into the BAKED twin windows
     if(SBREG){ ctx.save(); ctx.strokeStyle='#ff37c7'; ctx.lineWidth=2; const ww=Math.abs(rx-lx)*0.9; ctx.strokeRect(lx-ww/2,my-dh/2,ww,dh); ctx.strokeRect(rx-ww/2,my-dh/2,ww,dh); ctx.fillStyle='#ff37c7'; ctx.font='12px monospace'; ctx.textAlign='center'; ctx.fillText('L '+tbl,lx,my-dh/2-6); ctx.fillText('R',rx,my-dh/2-6); ctx.restore(); }
-    scoreDigit(sL, lx, my, dh, pL, c.scr); scoreDigit(sR, rx, my, dh, pR, c.scr); return; }
+    scoreDigit(sL, lx, my, dh, pL, c.scr); scoreDigit(sR, rx, my, dh, pR, c.scr);
+    const who=scoreWho(), mw=Math.abs(rx-lx)*0.62; scoreLabel(who[0],lx,my,dh,mw,c.scr); scoreLabel(who[1],rx,my,dh,mw,c.scr); return; }
   // FALLBACK self-contained bug (a table with no painted score window)
-  const w=Math.min(VW*0.2,VH*0.30), h=VH*0.058, x=VW/2-w/2, y=VH*0.05, cx=VW/2, r=h*0.24, sep=w*0.42, tab=h*0.42, my=y+h/2, sz=h*0.62;   // y 0.02->0.05: pull the float readout off the top edge so it isn't clipped on the wireframe Generica tables (2026-09-01)
+  const w=Math.min(VW*0.2,VH*0.30), h=VH*0.058, x=VW/2-w/2, y=VH*0.05, cx=VW/2, r=h*0.24, sep=w*0.42, tab=h*0.42, my=y+h/2, sz=h*0.54;   // y 0.02->0.05: pull the float readout off the top edge so it isn't clipped on the wireframe Generica tables (2026-09-01)
   ctx.save();
   if(UIK.nine('scoreplate',x-h*0.12,y-h*0.12,w+h*0.24,h*1.24,h*1.24/90)){   // UI KIT (Q237): chrome + black-glass SCOREPLATE, team tabs inset inside the chrome
     const ins=h*0.2; ctx.fillStyle=tL==='queens'?'rgba(177,76,255,0.85)':'rgba(255,226,58,0.85)'; rr(x+ins*0.5,y+ins*0.5,tab*0.55,h-ins,r*0.5); ctx.fill();
@@ -2007,8 +2046,9 @@ function drawScoreboard(){
   ctx.strokeStyle='rgba(150,120,210,0.5)'; ctx.lineWidth=Math.max(1.5,h*0.045); rr(x,y,w,h,r); ctx.stroke(); }
   ctx.fillStyle='rgba(150,160,180,0.35)'; ctx.fillRect(cx-1,y+h*0.24,2,h*0.52);
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font=`900 ${Math.round(sz*(1+0.35*pL))}px "Helvetica Neue",Arial`; ctx.fillStyle=tcol(tL); ctx.shadowColor=tcol(tL); ctx.shadowBlur=8+18*pL; ctx.fillText(sL,cx-sep*0.5,my);
-  ctx.font=`900 ${Math.round(sz*(1+0.35*pR))}px "Helvetica Neue",Arial`; ctx.fillStyle=tcol(tR); ctx.shadowColor=tcol(tR); ctx.shadowBlur=8+18*pR; ctx.fillText(sR,cx+sep*0.5,my);
+  ctx.font=`900 ${Math.round(sz*(1+0.35*pL))}px "Helvetica Neue",Arial`; ctx.fillStyle=tcol(tL); ctx.shadowColor=tcol(tL); ctx.shadowBlur=8+18*pL; ctx.fillText(sL,cx-sep*0.5,my+h*0.12);
+  ctx.font=`900 ${Math.round(sz*(1+0.35*pR))}px "Helvetica Neue",Arial`; ctx.fillStyle=tcol(tR); ctx.shadowColor=tcol(tR); ctx.shadowBlur=8+18*pR; ctx.fillText(sR,cx+sep*0.5,my+h*0.12);
+  { const who=scoreWho(); ctx.shadowBlur=0; ctx.fillStyle='#e8ecf4'; ctx.font=`800 ${Math.max(7,h*0.2)}px "Helvetica Neue",Arial`; ctx.fillText(who[0],cx-sep*0.5,y+h*0.17); ctx.fillText(who[1],cx+sep*0.5,y+h*0.17); }
   ctx.restore();
 }
 // JUMBOTRON goal card — only when the horn sounds. LED-panel look, team crest + chant, soft pop.
@@ -3470,6 +3510,7 @@ function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier
 cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
 if(state==='config'){ const t0=e.changedTouches[0]; menuTap((t0.clientX-TBAR),t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
 if(CAB2==='p2'){ if(LINK2&&state!=='play'&&state!=='faceoff'&&state!=='serve') LINK2.postMessage({t:'start'}); } else begin();   // 1211: the guest phone asks the host (it only mirrors)
+if(TSTICK.on&&TMODE&&!TSOLD)return;   /* 1230: stick mode = the stick steers, the table does not */
 if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 ['touchend','touchcancel'].forEach(ev=>cv.addEventListener(ev,e=>{ if(steerTouch(e.changedTouches)) steerId=null; }));
@@ -3624,13 +3665,23 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   function simg(n){ if(!SIMG[n]){ SIMG[n]=new Image(); SIMG[n].src='sprites/tstick/'+n+'.png'; } return SIMG[n]; }
   window.tstickSize=function(col){ var W=Math.min(col*0.9,innerHeight*0.36); sk=W/SG.w; sdpr=Math.min(devicePixelRatio||1,2.5);
     var H=(SG.h-SG.by+SG.r+12)*sk; scv.style.width=W+'px'; scv.style.height=H+'px'; scv.width=Math.round(W*sdpr); scv.height=Math.round(H*sdpr); };
-  function sdir(dx,dy){ var d=Math.hypot(dx,dy); if(d<14){ TSTICK.x=0; TSTICK.y=0; return; }
-    var a=Math.round(Math.atan2(dy,dx)/(Math.PI/4)); a=((a%8)+8)%8;   // 8 sectors
+  //   1230: DEAD = travel before it answers · THROW = full push; past it the centre TRAILS the thumb, so turning back never means
+  //   dragging all the way home first · a sector holds until the thumb is clearly in the next one (no flicker on the 22.5 deg edges)
+  const DEAD=TSOLD?14:7, THROW=30; let sec=-1;
+  function sdir(dx,dy){ var d=Math.hypot(dx,dy); if(d<DEAD){ TSTICK.x=0; TSTICK.y=0; TSTICK.mag=0; sec=-1; return; }
+    var f=Math.atan2(dy,dx)/(Math.PI/4), a=((Math.round(f)%8)+8)%8;   // 8 sectors
+    if(!TSOLD&&sec>=0&&a!==sec){ var off=Math.abs(((f-sec)%8+12)%8-4); if(off<0.62) a=sec; }
+    sec=a; TSTICK.mag=Math.max(0,Math.min(1,(d-DEAD)/(THROW-DEAD)));
     TSTICK.x=[1,1,0,-1,-1,-1,0,1][a]; TSTICK.y=[0,1,1,1,0,-1,-1,-1][a]; }
-  zone.addEventListener('pointerdown',e=>{ e.preventDefault(); if(sid!==null)return; sid=e.pointerId; try{zone.setPointerCapture(sid);}catch(_){} so=[e.clientX,e.clientY]; SFX.resume(); buzz(); });
-  zone.addEventListener('pointermove',e=>{ if(e.pointerId!==sid)return; var ox=TSTICK.x, oy=TSTICK.y; sdir(e.clientX-so[0],e.clientY-so[1]); if((TSTICK.x!==ox||TSTICK.y!==oy)&&(TSTICK.x||TSTICK.y)) try{navigator.vibrate&&navigator.vibrate(6);}catch(_){} });
-  const sUp=e=>{ if(e.pointerId!==sid)return; sid=null; TSTICK.x=0; TSTICK.y=0; };
-  zone.addEventListener('pointerup',sUp); zone.addEventListener('pointercancel',sUp);
+  function sEnd(){ sid=null; sec=-1; TSTICK.x=0; TSTICK.y=0; TSTICK.mag=0; }
+  zone.addEventListener('pointerdown',e=>{ e.preventDefault(); if(sid!==null&&TSOLD)return;   // 1230: a new thumb always takes over (a lift the phone never reported used to leave the stick dead)
+    sEnd(); sid=e.pointerId; try{zone.setPointerCapture(sid);}catch(_){} so=[e.clientX,e.clientY]; SFX.resume(); buzz(); });
+  zone.addEventListener('pointermove',e=>{ if(e.pointerId!==sid)return; var ox=TSTICK.x, oy=TSTICK.y, dx=e.clientX-so[0], dy=e.clientY-so[1], d=Math.hypot(dx,dy);
+    if(!TSOLD&&d>THROW){ var q=1-THROW/d; so[0]+=dx*q; so[1]+=dy*q; dx=e.clientX-so[0]; dy=e.clientY-so[1]; }
+    sdir(dx,dy); if((TSTICK.x!==ox||TSTICK.y!==oy)&&(TSTICK.x||TSTICK.y)) try{navigator.vibrate&&navigator.vibrate(6);}catch(_){} });
+  const sUp=e=>{ if(e.pointerId!==sid)return; sEnd(); };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>zone.addEventListener(ev,sUp));
+  addEventListener('blur',sEnd); document.addEventListener('visibilitychange',()=>{ if(document.hidden) sEnd(); });   // a call / app switch mid-push never leaves it running
   function drawStick(){
     var n=SCOL[(/knocker_([a-z]+)_/.exec(src)||[])[1]]||'gray', base=simg(n+'_base'), ball=simg(n+'_ball');
     sVis.x+=(TSTICK.x-sVis.x)*0.45; sVis.y+=(TSTICK.y-sVis.y)*0.45;   // spring the lean so it snaps but doesn't teleport
@@ -3650,10 +3701,10 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
     home.appendChild(zone); btns.appendChild(bT); btns.appendChild(bB); btns.appendChild(bX);
     const art=document.getElementById('tart'); if(art){ const free=TSTICK.on?null:away; if(free) free.appendChild(art); art.style.display=free?'':'none'; } }   // 1211: the cab art fills the bar the buttons don't use   // top->bottom TRAP · GET BIG · BLAST, always one thumb
   window.setPadHand=function(h){ PADHAND=h==='R'?'R':'L'; try{ LS.setItem('htPadHand',PADHAND); }catch(_){} placePad(); syncPauseToggles(); };
-  function applyStick(on){ TSTICK.on=on; TSTICK.x=TSTICK.y=0; document.body.classList.toggle('tstick',on); chip.textContent=on?'TOUCH':'STICK';
-    placePad(); try{ LS.setItem('htTouchStick',on?'1':'0'); }catch(_){} tpadLayout(); }
+  function applyStick(on){ TSTICK.on=on; TSTICK.x=TSTICK.y=TSTICK.mag=0; document.body.classList.toggle('tstick',on); chip.textContent=on?'TOUCH':'STICK';
+    placePad(); tpadLayout(); }
   { const ph=document.getElementById('phand'); if(ph) ph.addEventListener('click',()=>{ setPadHand(PADHAND==='R'?'L':'R'); banner(PADHAND==='R'?'BUTTONS RIGHT':'BUTTONS LEFT',0.7); }); }
-  chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); });
+  chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); try{ LS.setItem('htPadMode',TSTICK.on?'stick':'finger'); }catch(_){} });   // 1230: only YOUR tap is saved (every boot used to save the default, which would have pinned old devices to finger mode)
   if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
     prime:()=>{ near.sup=1; near.blastCD=0; near.bm=1; }, blasts:()=>near.nBl||0, meters:()=>({nbm:near.bm,fbm:far.bm,nsup:near.sup,fsup:far.sup,nbig:near.big,fbig:far.big,state,fill:BLASTM.fill}),
     p2:()=>({fX:far.X,fY:far.Y,nX:near.X,nY:near.Y,pX:puck.X,pY:puck.Y,sn:scoreN,sf:scoreF,state,held:puckHeld,fbig:far.big,fsup:far.sup,flunge:far.lungeT||0,fcd:far.blastCD||0,fbm:far.bm,fwind:far.windT||0,fstr:far.strT||0,cw:CUP.win,cl:CUP.loss,con:CUP.on,champ:champTeam,champHead:champHeadQA,target:TARGET,timed:TIMED,mirror:MIRROR2,cab2:CAB2,link:linkSeen}),
@@ -3662,7 +3713,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
     reelJump:(i)=>{ if(REEL){ reelIdx=i-1; reelAdvance(); } }, reel:()=>({REEL,reelIdx,k:REELSEG[reelIdx]&&REELSEG[reelIdx].k,act:interAct,tbl,togo:togoEl?togoEl.src:null}),
     puckTo:(dx,dy,vx,vy)=>{ puck.X=near.X+dx; puck.Y=near.Y+dy; puck.vX=vx||0; puck.vY=vy||0; },   // QA: roll a puck at the near mallet
     series:(w,l,hist,n,f,v)=>{ CUP.on=true; CUP.inPlayoff=false; CUP.variant=v||'standard'; CUP.win=w; CUP.loss=l; CUP.hist=hist; scoreN=n; scoreF=f; TIMED=false; TARGET=n>f?n:f; state='win'; } };   // QA: stage a between-games screen   // ?qa: headless phone-pad test hook (tools/_qa/phone_pad.mjs)
-  { let on=Q.has('tstick'); try{ if(!on) on=LS.getItem('htTouchStick')==='1'; }catch(_){} applyStick(on); }
+  { let on=true; try{ if(LS.getItem('htPadMode')==='finger') on=false; }catch(_){} if(Q.has('tstick')) on=true; if(Q.has('tfinger')) on=false; applyStick(on); }   // 1230 (Joe: "lets use our stick and button version"): STICK is the phone default; the TOUCH chip still switches to finger steering; ?tfinger = start there
   let src='';
   window.tpadTick=function(){
     const inMatch=!DEMO && !(state==='title'||state==='select'||state==='boot'||state==='splash'||state==='inter'||state==='board'||state==='config');   // the boot ident / attract / demo stay clean
@@ -4155,7 +4206,7 @@ function frame(t){const rdt=last?Math.max(1e-4,Math.min(0.033,(t-last)/1000)):0.
   if(window.tpadTick)tpadTick();
   Music.update(rdt);   // swell the menu/attract bed, duck it under live play
   if(CAB2) updateLinkBadge();
-  if(CAB2==='p2'){ applyNetState(); draw(); blitClient(); sendP2Input(); cabReport(); }   // CLIENT: mirror the host's state, render flipped, send input; report local GET BIG + score to its deck
+  if(CAB2==='p2'){ p2Stick(rdt); applyNetState(); draw(); blitClient(); sendP2Input(); cabReport(); }   // CLIENT: mirror the host's state, render flipped, send input; report local GET BIG + score to its deck
   else { if(!PAUSED)step(dt); draw();
     viewCtx.setTransform(1,0,0,1,0,0); viewCtx.clearRect(0,0,cv.width,cv.height);
     viewCtx.filter = MONO?MONO_FILTER:'none'; viewCtx.drawImage(ocv,0,0); viewCtx.filter='none';   // the mono/colour blit

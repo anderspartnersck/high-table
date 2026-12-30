@@ -347,6 +347,11 @@ function localUnit(a,b){ const e=0.02, p=S(a,b), qa=S(a+e,b), qb=S(a,b+e);
   const T=j11*j11+j12*j12+j21*j21+j22*j22, D=j11*j22-j12*j21;
   return Math.sqrt(Math.max(0,(T-Math.sqrt(Math.max(0,T*T-4*D*D)))/2)); }
 // the painted playing surface as a canvas path (sampled along each edge so trapezoid/homography edges stay true)
+// 1230 (Joe: the play area must be INVISIBLE on every to-go table): full-table light changes (the BREAKAWAY dim, the goal flash) used to
+//   be filled inside the traced play surface, so its hard edge showed as a box on the art. They now wash the WHOLE screen instead: no edge exists.
+function tableWash(col,alpha){ if(alpha<=0) return; ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle=col; ctx.fillRect(0,0,VW,VH); ctx.restore(); }
+function tableGlow(col,alpha){ const x=bx+bw/2, y=by+bh/2, r=Math.max(bw,bh)*.62, g=ctx.createRadialGradient(x,y,0,x,y,r);   // the goal flash: a bloom from centre ice that is gone before any edge
+  g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.save(); ctx.globalAlpha=alpha; ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH); ctx.restore(); }
 function surfacePath(pad){ const n=18, e=pad||0; ctx.beginPath();
   for(let i=0;i<=n;i++){ const q=S(-e+(2+2*e)*i/n,0); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }
   for(let i=1;i<=n;i++){ const q=S(2+e,i/n); ctx.lineTo(q[0],q[1]); }
@@ -715,8 +720,7 @@ function draw(time){
   // ---- BREAKAWAY veil (dim everything but the seam, puck + strikers drawn after = bright) ----
   if(GAME.breakaway>0){
     const k=Math.min(1,GAME.breakaway/0.5);
-    ctx.save(); if(GEO&&IMG.bg) surfacePath(); else neonRoundRectPath(bx,by,bw,bh,u(.06)); ctx.clip();
-    ctx.fillStyle='rgba(2,2,8,'+(0.62*k)+')'; ctx.fillRect(0,0,VW,VH); ctx.restore();
+    tableWash('#020208',0.62*k);
     neonLine(1,0.04,1,0.96,'#ff37c7',3.5,30);   // seam stays lit
   }
 
@@ -767,8 +771,7 @@ function draw(time){
   }
 
   // ---- big goal flash ----
-  if(flash.col){ flash.t+=0.016; const k=flash.t/0.6; if(k<1){ ctx.save(); ctx.globalAlpha=(1-k)*.3; ctx.fillStyle=flash.col;
-      if(GEO&&IMG.bg) surfacePath(); else neonRoundRectPath(bx,by,bw,bh,u(.06)); ctx.fill(); ctx.restore(); } else flash.col=null; }
+  if(flash.col){ flash.t+=0.016; const k=flash.t/0.6; if(k<1) tableGlow(flash.col,(1-k)*.42); else flash.col=null; }
 
   // ---- rail + score + overlays ----
   if(!(GEO&&IMG.bg)) neonRoundRect(bx,by,bw,bh,u(.06),'#27f6ff',Math.max(3,u(.012)),24*pulse);   // the neon frame is the fallback's boundary; the art's rails are the real one
@@ -891,16 +894,21 @@ function drawScore(){
     BS.forEach((B,i)=>{ const x=ax+B[0]*aw, y=ay+B[1]*ah, w=(B[2]-B[0])*aw, h=(B[3]-B[1])*ah, col=i?(pk.col||'#b14cff'):(yk.col||'#ffe23a');
       ctx.fillStyle='#05060b'; ctx.fillRect(x-1,y-1,w+2,h+2);
       ctx.shadowColor=col; ctx.shadowBlur=h*0.5; ctx.fillStyle=col; ctx.font=`800 ${Math.round(h*0.82)}px "Helvetica Neue",Arial`;
-      ctx.fillText(i?scoreP:scoreY, x+w/2, y+h*0.54); ctx.shadowBlur=0; });
+      const who=i?(window.TD_2P?'PLAYER 2':'CPU'):'PLAYER 1', ls=h*0.30;   // 1230: who's who, inside the box (Joe). Too small to stack (phones) = the short name beside the score
+      if(ls>=9){ ctx.font=`800 ${Math.round(h*0.58)}px "Helvetica Neue",Arial`; ctx.fillText(i?scoreP:scoreY, x+w/2, y+h*0.68); ctx.shadowBlur=0; ctx.fillStyle='#fff'; ctx.font=`800 ${ls}px "Helvetica Neue",Arial`; ctx.fillText(who, x+w/2, y+h*0.20, w*0.94); }
+      else { ctx.fillText(i?scoreP:scoreY, x+w*0.76, y+h*0.54); ctx.shadowBlur=0; ctx.fillStyle='#fff'; ctx.font=`800 ${Math.max(8,h*0.62)}px "Helvetica Neue",Arial`; ctx.fillText(who.replace('PLAYER ','P'), x+w*0.32, y+h*0.54, w*0.56); } });
     ctx.restore(); return; }
   ctx.save(); ctx.font=`800 ${Math.round(unit*.16)}px "Helvetica Neue",Arial`; ctx.textBaseline='top'; ctx.textAlign='center';
   const yp=S(0.18,0.5), pp=S(1.82,0.5);
   ctx.shadowColor=(yk.col||'#ffe23a'); ctx.shadowBlur=20; ctx.fillStyle=(yk.col||'#ffe23a'); ctx.fillText(scoreY, yp[0], yp[1]-unit*.08);
   ctx.shadowColor=(pk.col||'#b14cff'); ctx.fillStyle=(pk.col||'#b14cff'); ctx.fillText(scoreP, pp[0], pp[1]-unit*.08);
+  { ctx.shadowBlur=8; ctx.font=`800 ${Math.max(9,Math.round(unit*.05))}px "Helvetica Neue",Arial`; ctx.fillStyle='#fff';   // 1230: who's who, over the on-ice score
+    ctx.lineJoin='round'; ctx.lineWidth=Math.max(3,unit*.014); ctx.strokeStyle='rgba(6,6,16,.85)'; ctx.shadowBlur=0;   // dark edge: it has to read on the white table too
+    for(const [t,q] of [['PLAYER 1',yp],[window.TD_2P?'PLAYER 2':'CPU',pp]]){ ctx.strokeText(t,q[0],q[1]-unit*.145); ctx.fillText(t,q[0],q[1]-unit*.145); } }
   // tiny labels + target
   ctx.shadowBlur=8; ctx.font=`700 ${Math.round(unit*.045)}px "Helvetica Neue",Arial`;
-  ctx.fillStyle=yk.col||'rgba(255,226,58,.8)'; ctx.fillText(yk.lbl||'BEES', yp[0], yp[1]+unit*.10);
-  ctx.fillStyle=pk.col||'rgba(177,76,255,.8)'; ctx.fillText(pk.lbl||'QUEENS', pp[0], pp[1]+unit*.10);
+  ctx.fillStyle=yk.col||'rgba(255,226,58,.8)'; ctx.fillText((yk.lbl||'BEES').replace(/^P1 · /,''), yp[0], yp[1]+unit*.10);
+  ctx.fillStyle=pk.col||'rgba(177,76,255,.8)'; ctx.fillText((pk.lbl||'QUEENS').replace(/^P2 · /,''), pp[0], pp[1]+unit*.10);
   ctx.restore();
 }
 
