@@ -181,8 +181,21 @@
   #tart img{width:100%;max-height:21%;object-fit:contain;border-radius:6px;opacity:.92}
   #tart img.sh{width:46%;max-height:19%;border-radius:0}
   #tzone{display:none;pointer-events:auto;touch-action:none;position:relative;width:100%;flex:1;max-height:72%}
-  #tzone canvas{position:absolute;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none}
+  #tzone canvas{position:absolute;bottom:0;pointer-events:none} #tcolL #tzone canvas{right:max(14px,calc(50% - var(--stw,100px)/2))} #tcolR #tzone canvas{left:max(14px,calc(50% - var(--stw,100px)/2))}
   body.tstick #tzone{display:block}
+  /* THE CLASSIC PANEL'S LIT BUTTONS (Joe 1230: "lets mimic the real buttons ... our light up buttons from the classic original panel"): cut from panel_1up.png by
+     tools/cut_panel_buttons.py. LIT = you can use it now · dark = still charging (the thin ring fills round the housing) · a press sinks and flares. */
+  body.tmode #tpad .tb,body.tmode.tqueens #tpad .tb{background:none;border:0;box-shadow:none;animation:none}
+  body.tmode #tpad .tb>img{left:50%;top:50%;width:100%;height:100%;opacity:1;transform:translate(-50%,-50%);transform-origin:50% 50%;animation:none;filter:brightness(.36) saturate(.75);transition:transform .06s,filter .12s}
+  body.tmode #tpad .tb.trap>img,body.tmode #tpad .tb.big.rdy>img,body.tmode #tpad .tb.big.on>img,body.tmode #tpad .tb.blast:not(.cd)>img{filter:brightness(1.06) drop-shadow(0 0 9px color-mix(in srgb,var(--c) 70%,transparent))}
+  body.tmode #tpad .tb.down{transform:none} body.tmode #tpad .tb.down>img{transform:translate(-50%,-47%) scale(.94);filter:brightness(1.35) drop-shadow(0 0 16px var(--c))}
+  body.tmode #tpad .tb.trap.hold>img{filter:brightness(1.3) drop-shadow(0 0 calc(8px + 18px*var(--q,0)) var(--c))}
+  body.tmode #tpad .tb .ring{inset:-3px;opacity:.9} body.tmode #tpad .tb.trap:not(.hold) .ring{opacity:0}
+  body.tmode #tpad .col{padding-bottom:calc(max(18px,calc(var(--btn,84px)*.36)) + var(--sab,0px))}
+  body.tmode #tpad .tb .lb{font-size:0;text-shadow:none;width:calc(var(--btn,84px)*.92);height:calc(var(--btn,84px)*.23);bottom:-3px;background:center/contain no-repeat}
+  body.tmode #tpad .trap .lb{background-image:url(sprites/tbtn/lbl_trap.png)} body.tmode #tpad .big .lb{background-image:url(sprites/tbtn/lbl_big.png)} body.tmode #tpad .blast .lb{background-image:url(sprites/tbtn/lbl_blast.png)}
+  .tb .kc{display:none} body.dpad .tb .kc{display:block;position:absolute;left:47%;top:44%;transform:translate(-50%,-50%);font:900 calc(var(--btn,84px)*.30)/1 "Arial Black",Impact,Arial;color:rgba(10,6,16,.82);text-shadow:0 1px 0 rgba(255,255,255,.45)}
+  body.dpad #tzone,body.dpad #tpad .tb{pointer-events:none!important} body.dpad #tchip{display:none}   /* computer: the mouse is the hand on the stick, Z X C are the buttons */
   #tzone::before{content:'';position:absolute;inset:0 -64px calc(-1*var(--btn,84px)*.28 - 14px)}   /* 1230: a thumb landing beside or under the stick still takes it */
   .tb::before{content:'';position:absolute;inset:-9px;border-radius:50%}
   body.tstick #tpad .col{gap:calc(var(--btn,84px)*0.34)}
@@ -236,10 +249,10 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tpad"><div class="col L" id="tcolL"><div id="tzone"><canvas id="tstickcv"></canvas></div><div class="tb trap" id="tbTrap"><div class="ring"></div><img alt=""><span class="lb">TRAP</span></div><div class="tb big" id="tbBig"><div class="ring"></div><img alt=""><span class="lb">GET BIG</span></div><div class="tb blast" id="tbBlast"><div class="ring"></div><img src="sprites/btn_blast.png" alt=""><span class="lb">BLAST</span></div></div><div class="col R" id="tcolR"><div id="tart"><img src="sprites/tbar/shield.png" alt="" class="sh"><img src="sprites/tbar/legend_trap.png" alt=""><img src="sprites/tbar/legend_big.png" alt=""><img src="sprites/tbar/legend_blast.png" alt=""></div></div><div id="tpause">&#10074;&#10074;</div><div id="tchip">STICK</div></div>
+<div id="tpad"><div class="col L" id="tcolL"><div id="tzone"><canvas id="tstickcv"></canvas></div><div class="tb trap" id="tbTrap"><div class="ring"></div><img src="sprites/tbtn/trap.png" alt=""><b class="kc">Z</b><span class="lb">TRAP</span></div><div class="tb big" id="tbBig"><div class="ring"></div><img src="sprites/tbtn/big.png" alt=""><b class="kc">X</b><span class="lb">GET BIG</span></div><div class="tb blast" id="tbBlast"><div class="ring"></div><img src="sprites/tbtn/blast.png" alt=""><b class="kc">C</b><span class="lb">BLAST</span></div></div><div class="col R" id="tcolR"><div id="tart"><img src="sprites/tbar/shield.png" alt="" class="sh"><img src="sprites/tbar/legend_trap.png" alt=""><img src="sprites/tbar/legend_big.png" alt=""><img src="sprites/tbar/legend_blast.png" alt=""></div></div><div id="tpause">&#10074;&#10074;</div><div id="tchip">STICK</div></div>
 <div id="trot"><div class="ph"></div>TURN YOUR PHONE<br><span style="font-size:13px;color:#9fb6c8;font-weight:700">the high table plays sideways</span></div>
 <div id="esccue"><b>ESC</b> · MENU</div>
-<div id="hint"><b>P1</b> mouse or <kbd>WASD</kbd> · <kbd>Z</kbd>/click TRAP · <kbd>X</kbd> GET BIG · <kbd>C</kbd>/right-click BLAST &nbsp;·&nbsp; <b>P2</b> <kbd>OKL;</kbd> · <kbd>,</kbd> GET BIG · <kbd>.</kbd> BLAST &nbsp;·&nbsp; score in the far goal</div>
+<div id="hint"><b>P1</b> mouse or <kbd>WASD</kbd> · <kbd>Z</kbd> TRAP · <kbd>X</kbd> GET BIG · <kbd>C</kbd> BLAST &nbsp;·&nbsp; <b>P2</b> <kbd>OKL;</kbd> · <kbd>,</kbd> GET BIG · <kbd>.</kbd> BLAST &nbsp;·&nbsp; score in the far goal</div>
 
 <!-- FRONT-END: title -> knocker select -> rink select -->
 <div id="menu">
@@ -278,9 +291,10 @@
     <h2>PAUSED</h2>
     <div class="psub">THE HIGH TABLE</div>
     <div class="seclbl">CONTROLS — toggle what's live</div>
-    <div class="ctog" data-ctrl="mouse"><div class="box"><i></i></div><div class="txt"><div class="nm">MOUSE</div><div class="hk">move the cursor to steer · hold click TRAP · right-click BLAST</div></div></div>
+    <div class="ctog" data-ctrl="mouse"><div class="box"><i></i></div><div class="txt"><div class="nm">MOUSE</div><div class="hk">move the mouse to steer · Z TRAP · X GET BIG · C BLAST</div></div></div>
     <div class="ctog" data-ctrl="keyboard"><div class="box"><i></i></div><div class="txt"><div class="nm">KEYBOARD</div><div class="hk">WASD / arrows to steer · Z TRAP · X GET BIG · C BLAST</div></div></div>
     <div class="ctog" data-ctrl="stick"><div class="box"><i></i></div><div class="txt"><div class="nm">STICK (F300 / pad)</div><div class="hk">left stick / d-pad · A TRAP · B GET BIG · RT BLAST</div></div></div>
+    <div class="ctog" id="pdesk"><div class="box"><i></i></div><div class="txt"><div class="nm">STICK VIEW</div><div class="hk">the mouse leans the stick · off = the mouse moves the knocker itself</div></div></div>
     <div class="ctog" id="phand"><div class="box"><i></i></div><div class="txt"><div class="nm">FLOP THE HUD · BUTTONS ON THE RIGHT</div><div class="hk" id="phandhk">left-handed: TRAP · GET BIG · BLAST move to the right thumb, steer with the left</div></div></div>
     <div class="ctog appOnly" id="preset"><div class="box" style="background:#3a1420"><i></i></div><div class="txt"><div class="nm">RESET SAVED PROGRESS</div><div class="hk">tap twice · wipes campaign progress + settings on this machine · keeps the controller map and the filing cabinet (that wipe lives in the console's SETTINGS, behind an are-you-sure)</div></div></div>
     <div class="seclbl" style="margin-top:14px">SOUND — this visit only</div>
@@ -342,7 +356,8 @@ function msgOK(e){ try{ const o=e&&e.origin; if(o===location.origin) return true
 //   web build is neither -> no records, no initials, nothing changes there.
 const SHELL=Q.has('shell') && window.parent!==window;
 const CABON=SHELL || (LS.mode==='persist' && !!window.HTCabinet);
-let TMODE=false, _tpadIR=0, TROT=false;   // TROT: the TURN YOUR PHONE card is up (portrait phone) -- the boot ident waits behind it
+let DPAD=false, DESKPAD=true, TMODE=false, _tpadIR=0, TROT=false;   // DPAD: a COMPUTER showing the phone's view (stick + buttons), the mouse leans the stick (Joe 1230)
+//   // TROT: the TURN YOUR PHONE card is up (portrait phone) -- the boot ident waits behind it
 let PADHAND='L'; try{ if(LS.getItem('htPadHand')==='R') PADHAND='R'; }catch(_){} { const h=(new URLSearchParams(location.search).get('hand')||'').toLowerCase(); if(h==='right'||h==='r') PADHAND='R'; else if(h==='left'||h==='l') PADHAND='L'; }   // PHONE PAD buttons side (pause menu flop)   // PHONE PAD: touch device held landscape (see tpadLayout)
 const TSTICK={on:false,x:0,y:0,mag:0};   // PHONE THUMBSTICK: on = stick layout; x,y = snapped 8-way direction (-1..1, y<0 = pushed up)
 const TBL={nachos:'table_nachos_side',bees:'table_bees_side',queens:'table_queens_side',throne:'table_throne_side',bee:'table_bee_side',killscreen:'table_killscreen_side',georgias:'table_georgias_side'};
@@ -982,8 +997,8 @@ function applyNetState(){ const m=_netState; if(!m)return;
   scoreN=m.sn;scoreF=m.sf;state=m.st;foT=m.fo;foDropped=m.fd;msg=m.mg;msgT=m.mt;flashT=m.flt;flashCol=m.flc;shake=m.sh;
   estT=m.es;est0=m.e0;estImg=m.ei;ZOOM=m.zm;MONO=m.mo;clock=m.ck; }
 // PHONE STICK feel (1230). k._tsvx/_tsvy = eased target velocity in STICK space (+x right, +y down).
-const TSOLD=Q.get('tsfeel')==='old', TSF={spd:2.4,slow:0.45,ease:30,stop:0.05};   // spd = full push (rink widths/s) · slow = share of it at the edge of the dead zone · ease = ramp · stop = carry after a release (s)
-function tstickVel(k,dt){ const n=(TSTICK.x&&TSTICK.y)?0.7071:1, sp=(TSOLD?1.6:TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag))*n, e=Math.min(1,dt*(TSOLD?12:TSF.ease));
+const TSOLD=Q.get('tsfeel')==='old', TSF={spd:2.8,slow:0.30,ease:30,stop:0.05,drive:22};   // spd = full push (rink widths/s) · slow = share of it at the edge of the dead zone · ease = ramp · stop = carry after a release (s)
+function tstickVel(k,dt){ const n=(TSOLD&&TSTICK.x&&TSTICK.y)?0.7071:1, sp=(TSOLD?1.6:TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag))*n, e=Math.min(1,dt*(TSOLD?12:TSF.ease));
   k._tsvx=(k._tsvx||0); k._tsvy=(k._tsvy||0);
   if(!TSOLD&&!TSTICK.x) k._tsvx=0; else k._tsvx+=(TSTICK.x*sp-k._tsvx)*e;
   if(!TSOLD&&!TSTICK.y) k._tsvy=0; else k._tsvy+=(TSTICK.y*sp-k._tsvy)*e; }
@@ -1395,11 +1410,13 @@ function step(dt){
   //   1230 (player feedback: the stick is slow next to a finger): faster ramp + top speed, push depth = speed (like the cab pads), and
   //   the target never makes you wait: a reversal starts from where the knocker IS, a release stops it there. ?tsfeel=old = the 1007 feel.
   if(TSTICK.on && TMODE){ tstickVel(near,dt);
-    if(!TSOLD){
-      if(TSTICK.x && (near.TX-near.X)*TSTICK.x<0) near.TX=near.X; else if(!TSTICK.x && near._tsx) near.TX=near.X+(near.gvX||0)*TSF.stop;
-      if(!(near.lungeT>0)){ if(TSTICK.y && (near.TY-near.Y)*-TSTICK.y<0) near.TY=near.Y; else if(!TSTICK.y && near._tsy) near.TY=near.Y+(near.gvY||0)*TSF.stop; } }
+    if(!TSOLD){   // DIRECT DRIVE (Joe 1230: "the stick response isnt exactly as good as I would like it"): the target used to creep ahead and the glide spring chased it
+      //   (soft start on every push). Now the lead is whatever makes the spring reach the pushed speed at once; same spring, same physics, no teleport.
+      const sp=TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag), ld=(v,g)=>(v*GLIDE.damp+(v-g)*TSF.drive)/GLIDE.accel;
+      if(TSTICK.x) near.TX=Math.max(0,Math.min(1,near.X+ld(TSTICK.x*sp,near.gvX||0))); else if(near._tsx) near.TX=near.X+(near.gvX||0)*TSF.stop;
+      if(!(near.lungeT>0)){ if(TSTICK.y) near.TY=Math.max(KR,Math.min(1.0,near.Y+ld(-TSTICK.y*sp,near.gvY||0))); else if(near._tsy) near.TY=near.Y+(near.gvY||0)*TSF.stop; } }
     near._tsx=TSTICK.x; near._tsy=TSTICK.y;
-    if(Math.abs(near._tsvx)>1e-4||Math.abs(near._tsvy)>1e-4){
+    if(TSOLD&&(Math.abs(near._tsvx)>1e-4||Math.abs(near._tsvy)>1e-4)){
       near.TX=Math.max(0,Math.min(1,near.TX+near._tsvx*dt)); if(!(near.lungeT>0)) near.TY=Math.max(KR,Math.min(1.0,near.TY-near._tsvy*dt)); } }
   // player control: BLAST LUNGE = a forward dash across centre · else GLIDE to the hand
   if(near.lungeT>0){ const oxx=near.X, oyy=near.Y;
@@ -1538,7 +1555,7 @@ function step(dt){
   // TRAP (near/Bees): hold mouse / Z / deck-TRAP to catch the puck dead on your half (it charges while held).
   // BLAST: tap C / deck-BLAST to fire the trapped puck goalward (charge-scaled). Let go of TRAP without BLAST = a gentle drop.
   if(grabCool>0) grabCool-=dt;
-  var grabN = (mouseDown || !!keys['z'] || !!keys['Z'] || deckGrab);            // TRAP = Z (or hold the mouse)
+  var grabN = (!!keys['z'] || !!keys['Z'] || deckGrab);            // TRAP = Z
   var blastRaw = (!!keys['c'] || !!keys['C'] || !!keys['v']);                   // BLAST = C ('v' kept as the old alias)
   // P1 BUTTON ROW under WASD, in Joe's order: Z TRAP · X GET BIG · C BLAST.
   var bigRaw1 = (!!keys['x'] || !!keys['X']);
@@ -3040,7 +3057,7 @@ function draw(){
   ctx.save(); if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   if(ZOOM!==1){ctx.translate(VW/2,VH*0.55);ctx.scale(ZOOM,ZOOM);ctx.translate(-VW/2,-VH*0.55);}
   {const _menu=(state==='title'||state==='select'), _bg=(state==='title'&&UI3D.ok('title'))?null:((_menu&&IMG.carpet)?IMG.carpet:IMG.bg); if(state==='title'&&UI3D.cover(ctx,'title',VW,VH)){}   // menu lives on the neutral CARPET; the real table only appears in-game (you transition into it)
-   if(_bg){const ir=_bg.width/_bg.height,br=VW/VH;let dw,dh,dx,dy;if(TMODE&&!_menu){ctx.fillStyle='#05050c';ctx.fillRect(0,0,VW,VH);if(ir>br){dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;}else{dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}}else if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;
+   if(_bg){const ir=_bg.width/_bg.height,br=VW/VH;let dw,dh,dx,dy;if(TMODE&&!_menu){ctx.fillStyle='#05050c';ctx.fillRect(0,0,VW,VH);if(ir>br){const zw=DPAD?Math.min(ir/br,1.17):1;dw=VW*zw;dh=dw/ir;dx=(VW-dw)/2;dy=(VH-dh)/2;}else{dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}}else if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;
      if(!_menu) dy=sbCropDy(dy,dh);}   // WIDESCREEN: the cover crop ate the top of the painted scoreboard (Throne's vanished) -> slide down to show it
    ctx.drawImage(_bg,dx,dy,dw,dh);if(!_menu){BG.dx=dx;BG.dy=dy;BG.dw=dw;BG.dh=dh;BG.ok=true;}}
    else if(!(state==='title'&&UI3D.ok('title'))){ctx.fillStyle='#0a0618';ctx.fillRect(0,0,VW,VH);}}
@@ -3098,7 +3115,7 @@ function draw(){
     ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`;const _cy=Math.max(VH*0.085, sbRect().bottom+VH*0.055);   // sits UNDER the scoreboard (it used to land on top of the panels)
     ctx.fillText(otSudden?'OT':(mm+':'+(ss<10?'0':'')+ss),VW/2,_cy);
     ctx.font=`800 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`;ctx.fillStyle='#9fb6c8';ctx.shadowBlur=0;ctx.fillText(otSudden?'NEXT GOAL WINS':('PERIOD '+period+' / '+PERIODS),VW/2,_cy+VH*0.037);ctx.restore();}
-  if(!TMODE&&state!=='title'&&state!=='select'&&state!=='boot'&&state!=='champion') drawBigMeter();   // GET BIG meter (HUD 1117: see drawBigMeter)
+  if((!TMODE||DPAD)&&state!=='title'&&state!=='select'&&state!=='boot'&&state!=='champion') drawBigMeter();   // GET BIG meter (HUD 1117: see drawBigMeter)
   if(state==='faceoff'&&!foHold){ctx.save();
     const cp=project(0.5,0.5), inReady=foT>FO_DROP;
     // the ref's fist: descends through GET READY to hover the dot, then snaps up + fades on the release
@@ -3542,13 +3559,13 @@ function toggleFullscreen(){ try{ if(document.fullscreenElement){ document.exitF
 //   CONFIG: a row's left/right half cycles it, the bottom strip plays.
 function menuTap(x,y){ if(state==='select'){ if(x<VW*0.30){selCycle(-1);} else if(x>VW*0.70){selCycle(1);} else begin(); return; }
   if(y>innerHeight*0.86){ begin(); return; } cfgRow=Math.max(0,Math.min(3,Math.floor((y/innerHeight-0.215)/0.11))); cfgCycle(x<VW*0.5?-1:1); }   // 1211: x is canvas-space (the phone bars offset it), so split the canvas, not the window
-cv.addEventListener('contextmenu',e=>e.preventDefault());   // MOUSE BLAST (master 1b753c9): the game canvas only -- right-click is BLAST, never the browser menu
+cv.addEventListener('contextmenu',e=>e.preventDefault());   // the game canvas only: a stray right-click never opens the browser menu
 cv.addEventListener('mousedown',e=>{if(REG){regDown((e.clientX-TBAR),e.clientY);return;}
-  if(e.button===2){ if(state==='play'&&!PAUSED&&!DEMO&&CTRL.mouse) deckBlast=true; return; }   // right-click = the C key (fires a LOADED meter / shoots a trapped puck); never TRAP, never starts a screen
+  if(e.button===2) return;   // Joe 1230: "lose the functionality of the mouse left and right click in the game" -- TRAP / GET BIG / BLAST are Z X C; a click in a match only captures the mouse
   if(INI.on&&state==='champion'){ iniTap((e.clientX-TBAR),e.clientY); return; } if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}
   if(state==='select'||state==='config'){ menuTap((e.clientX-TBAR),e.clientY); return; }   // CONFIG: click a row L/R to change it; bottom = PLAY
-  mouseDown=true; var _wasLive=(state==='play');
-  begin(); if(_wasLive){ if(!(PLOCK && document.pointerLockElement===cv)) pointer((e.clientX-TBAR),e.clientY); grabMouse(); } });   // MOUSE A (1121): under pointer lock clientX/Y are FROZEN at the lock spot -> a TRAP click yanked the target there; the locked hand steers only from mousemove (vcur)   // the click that STARTS a match must not set the play target (clicking a corner to begin used to zip the knocker there past faceoff's re-center); only steer on clicks during live play
+  var _wasLive=pausable();
+  begin(); if(_wasLive){ if(!DPAD && !(PLOCK && document.pointerLockElement===cv)) pointer((e.clientX-TBAR),e.clientY); grabMouse(); } else if(DPAD) grabMouse(); });   // MOUSE A (1121): under pointer lock clientX/Y are FROZEN at the lock spot -> a TRAP click yanked the target there; the locked hand steers only from mousemove (vcur)   // the click that STARTS a match must not set the play target (clicking a corner to begin used to zip the knocker there past faceoff's re-center); only steer on clicks during live play
 cv.addEventListener('mouseup',()=>dragC=-1); addEventListener('mouseup',()=>{mouseDown=false;});
 // POINTER LOCK (Joe 2026-10-14: "other games do this"): click into a live match and the game CAPTURES the mouse -- hidden,
 //   can't wander off the window -- and steers from raw hand movement (a virtual cursor kept inside your half, see aimAt).
@@ -3556,9 +3573,10 @@ cv.addEventListener('mouseup',()=>dragC=-1); addEventListener('mouseup',()=>{mou
 //   Mouse builds only (not phone, not the 2-UP client, not a stick cab); ?nolock opts out.
 const PLOCK=!Q.has('nolock') && !!(cv.requestPointerLock);
 let vcur=null;
-function lockable(){ return PLOCK && CTRL.mouse && !TMODE && CAB2!=='p2' && (state==='play'||state==='faceoff'||state==='serve'||state==='goal') && !PAUSED; }
+function lockable(){ return PLOCK && CTRL.mouse && (!TMODE||DPAD) && CAB2!=='p2' && (state==='play'||state==='faceoff'||state==='serve'||state==='goal') && !PAUSED; }
 function grabMouse(){ if(lockable() && document.pointerLockElement!==cv){ try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(_){} } }
 cv.addEventListener('mousemove',e=>{if(REG){if(e.buttons)regMove((e.clientX-TBAR),e.clientY);return;}
+  if(DPAD) return;   // the mouse leans the stick (tpad block), never the knocker
   if(PLOCK && document.pointerLockElement===cv){ if(!vcur){ const c=project(near.TX,near.TY/AR); vcur={x:c[0],y:c[1]}; }   // start the virtual hand ON the knocker's target (MOUSE B 1121: project() wants the FRACTION; near.TY is rink-Y 0..AR, so the hand started at 2x depth = the centre line)
     // how far a screen point is outside YOUR half (0 = inside): off-table, past the centre line, behind your rail, past a side rail
     const out=(x,y)=>{ const a=aimAt(x,y); return a.on ? Math.max(0,a.ty-1.0)+Math.max(0,KR-a.ty)+Math.max(0,-a.rx)+Math.max(0,a.rx-1) : 9; };   // MOUSE C: the raw rx, so a hand past a side rail counts as outside (no hidden dead zone)
@@ -3602,7 +3620,7 @@ addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==
 addEventListener('keyup',e=>{if(e.key==='Shift')keyShift=false;keys[e.key]=false;});
 // ---- PAUSE MENU wiring (live control toggles; PAUSED freezes the sim, render keeps going, NOTHING resets) ----
 const pauseEl=document.getElementById('pause');
-function syncPauseToggles(){ pauseEl.querySelectorAll('.ctog[data-ctrl]').forEach(t=>{ t.classList.toggle('on',!!CTRL[t.getAttribute('data-ctrl')]); }); const ph=document.getElementById('phand'); if(ph) ph.classList.toggle('on',PADHAND==='R');
+function syncPauseToggles(){ pauseEl.querySelectorAll('.ctog[data-ctrl]').forEach(t=>{ t.classList.toggle('on',!!CTRL[t.getAttribute('data-ctrl')]); }); const ph=document.getElementById('phand'); if(ph) ph.classList.toggle('on',PADHAND==='R'); const pd=document.getElementById('pdesk'); if(pd&&pd.style){ pd.classList.toggle('on',DESKPAD); pd.style.display=(!TOUCHDEV&&CTRL.mouse&&!CTRL.stick&&!CAB2&&!twoP&&!HYSCORE&&!SHELL)?'':'none'; }
   const hk=document.getElementById('phandhk'); if(hk) hk.textContent=TMODE?'left-handed: TRAP · GET BIG · BLAST move to the right thumb, steer with the left':'the GET BIG meter moves to the right side (the phone pad flops the same way)';
   try{ document.body.classList.toggle('handR',PADHAND==='R'); }catch(_){} }
 // PAUSE NAV (Joe 2026-10-14): arrows / stick move a focus ring over the visible rows + buttons; ENTER / A picks; ESC / START / B resumes.
@@ -3643,7 +3661,7 @@ function backToMenu(){ if(HOMEURL){ location.href=HOMEURL; return; } if(SHELL){ 
 //   the mouse is captured, opposite the GET BIG meter, gone after a few seconds. Phone has its own pause button.
 let _escT=0;
 function escCueOff(){ const c=document.getElementById('esccue'); if(c&&c.classList) c.classList.remove('on'); }
-function escCue(){ const c=document.getElementById('esccue'); if(!c||!c.classList||TMODE||DEMO||REEL||CAB2==='p2') return;
+function escCue(){ const c=document.getElementById('esccue'); if(!c||!c.classList||(TMODE&&!DPAD)||DEMO||REEL||CAB2==='p2') return;
   c.innerHTML=(CTRL.stick&&!CTRL.mouse&&!CTRL.keyboard)?'<b>START</b> · MENU':'<b>ESC</b> · MENU'; c.classList.add('on'); clearTimeout(_escT); _escT=setTimeout(escCueOff,4200); }
 { const pr=document.getElementById('preset'); if(pr&&document.body&&document.body.classList){ document.body.classList.toggle('htapp',!!(window.HTStore&&HTStore.mode==='persist')&&!SHELL);   // inside the console, SETTINGS owns resets   // the closed boxes that save: the app + the cab (a Pi quarter-eater runs from file:/localhost) = an operator reset
     let armed=0; pr.addEventListener('click',()=>{ const now=performance.now(); if(now-armed>2500){ armed=now; banner('TAP AGAIN TO RESET',1.2); return; }
@@ -3679,25 +3697,30 @@ function safeInsets(){ var p=document.getElementById('tsafe'); if(!p){ p=documen
     document.body.appendChild(p); }
   var cs=null; try{ cs=(typeof getComputedStyle==='function')?getComputedStyle(p):null; }catch(e){}   // 1211: headless harnesses have no CSSOM -> no insets
   return cs ? { l:parseFloat(cs.paddingLeft)||0, r:parseFloat(cs.paddingRight)||0, b:parseFloat(cs.paddingBottom)||0 } : {l:0,r:0,b:0}; }
+// COMPUTER = THE PHONE'S VIEW (Joe 1230: "the same view on a computer that would launch on a phone as well, a 3d stick that you control with the mouse
+//   rather than move the knocker all over the screen"). One player on the open web page only: cabs, 2-UP, two players and wrapped pages keep theirs.
+//   Pause menu row / ?mousesteer = the old direct mouse.
+try{ if(LS.getItem('htDeskPad')==='mouse') DESKPAD=false; }catch(_){} if(Q.has('mousesteer')) DESKPAD=false; if(Q.has('deskpad')) DESKPAD=true;
+function deskPadWanted(){ return DESKPAD && !TOUCHDEV && CTRL.mouse && !CTRL.stick && !CAB2 && !twoP && !HYSCORE && !SHELL && window.top===window && innerWidth>=innerHeight*1.2; }
 function tpadLayout(){ if(!PADOK) return;
   var land=innerWidth>=innerHeight;
-  TMODE = TOUCHDEV && land && (!CAB2||NET);   // 1211: a phone in a head-to-head link gets its touch controls
-  document.body.classList.toggle('tmode',TMODE);
+  DPAD = deskPadWanted(); TMODE = DPAD || TOUCHDEV && land && (!CAB2||NET);   // 1211: a phone in a head-to-head link gets its touch controls
+  document.body.classList.toggle('tmode',TMODE); document.body.classList.toggle('dpad',DPAD);
   var bar=0;
   if(TMODE){
     var ir=(IMG.bg&&IMG.bg.width)?IMG.bg.width/IMG.bg.height:1.5; _tpadIR=ir;
     var col=Math.max(0,(innerWidth-innerHeight*ir)/2);           // the frame column the contained table leaves each side
     var sa=safeInsets(), side=Math.max(sa.l,sa.r);              // 1211 iPhone 17 (Joe's shot): the camera-side safe margin (~60 px) padded the
                                                                 //   left bar but was not counted in its width -> TRAP rode over the trim
-    var btn=Math.round(Math.min(TSTICK.on?(innerHeight-56-sa.b)/5.0:(innerHeight-40-sa.b)/4.6, 104));   // 3 stacked + labels on one thumb, above the home bar
+    var btn=Math.round(Math.min(TSTICK.on?(innerHeight-56-sa.b)/5.0:(innerHeight-40-sa.b)/4.6, 104)); if(DPAD) btn=Math.round(Math.min(innerHeight/7.2,150));   // 3 stacked + labels on one thumb, above the home bar
     // 1211 CAB SIDE BARS (Joe: "the phone button bubbles need to be off the main screen of the game, no overlap ... a side bar
     //   on the game art ... like the letterboxes on right and left ... as if it is a true arcade cab"): each bar is at least a
     //   button column wide; when the phone is too square for that, the TABLE shrinks to fit between the bars (no more floating).
-    bar=Math.round(Math.max(col, btn*1.36+10+side));            // both bars carry the margin: the phone may turn either way
+    bar=Math.round(Math.max(col, btn*1.36+10+side, DPAD?Math.min(innerHeight*0.20,innerWidth*0.12):0));            // both bars carry the margin: the phone may turn either way
     document.body.classList.remove('tnarrow');
     var r=document.documentElement.style; r.setProperty('--col',bar+'px'); r.setProperty('--btn',btn+'px');
     r.setProperty('--sal',sa.l+'px'); r.setProperty('--sar',sa.r+'px'); r.setProperty('--sab',sa.b+'px');
-    if(window.tstickSize) tstickSize(bar);
+    if(window.tstickSize) tstickSize(bar,side);
   }
   if(bar!==TBAR){ TBAR=bar; layout(); }
 }
@@ -3729,12 +3752,15 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   const SCOL={yellow:'yellow',purple:'purple',white:'gray',blue:'blue',green:'green',red:'red',orange:'yellow',royal:'blue',disco:'gray',discopink:'purple',georgias:'gray',georgiaspink:'purple'};
   const SIMG={}; let scol='', sid=null, so=[0,0], sk=1, sdpr=1, sVis={x:0,y:0};
   function simg(n){ if(!SIMG[n]){ SIMG[n]=new Image(); SIMG[n].src='sprites/tstick/'+n+'.png'; } return SIMG[n]; }
-  window.tstickSize=function(col){ var W=Math.min(col*0.9,innerHeight*0.36); sk=W/SG.w; sdpr=Math.min(devicePixelRatio||1,2.5);
-    var H=(SG.h-SG.by+SG.r+12)*sk; scv.style.width=W+'px'; scv.style.height=H+'px'; scv.width=Math.round(W*sdpr); scv.height=Math.round(H*sdpr); };
+  window.tstickSize=function(col,side){ var W=Math.min(col-14-(side||0)*0.6-6,innerHeight*0.36);   // 1230 (Joe's phone shot): was 90% of the whole bar, camera margin included -> it hung over the gold trim
+    sk=W/SG.w; sdpr=Math.min(devicePixelRatio||1,2.5);
+    var H=(SG.h-SG.by+SG.r+12)*sk; document.documentElement.style.setProperty('--stw',W+'px'); scv.style.width=W+'px'; scv.style.height=H+'px'; scv.width=Math.round(W*sdpr); scv.height=Math.round(H*sdpr); };
   //   1230: DEAD = travel before it answers · THROW = full push; past it the centre TRAILS the thumb, so turning back never means
   //   dragging all the way home first · a sector holds until the thumb is clearly in the next one (no flicker on the 22.5 deg edges)
-  const DEAD=TSOLD?14:7, THROW=30; let sec=-1;
+  const DEAD=TSOLD?14:5, THROW=TSOLD?30:26; let sec=-1;
   function sdir(dx,dy){ var d=Math.hypot(dx,dy); if(d<DEAD){ TSTICK.x=0; TSTICK.y=0; TSTICK.mag=0; sec=-1; return; }
+    if(!TSOLD){ let ux=dx/d, uy=dy/d; if(Math.abs(uy)<0.14){ ux=Math.sign(ux); uy=0; } else if(Math.abs(ux)<0.14){ uy=Math.sign(uy); ux=0; }   // any direction, with a light catch on dead straight (8 deg)
+      TSTICK.x=ux; TSTICK.y=uy; TSTICK.mag=Math.max(0,Math.min(1,(d-DEAD)/(THROW-DEAD))); return; }
     var f=Math.atan2(dy,dx)/(Math.PI/4), a=((Math.round(f)%8)+8)%8;   // 8 sectors
     if(!TSOLD&&sec>=0&&a!==sec){ var off=Math.abs(((f-sec)%8+12)%8-4); if(off<0.62) a=sec; }
     sec=a; TSTICK.mag=Math.max(0,Math.min(1,(d-DEAD)/(THROW-DEAD)));
@@ -3744,13 +3770,23 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
     sEnd(); sid=e.pointerId; try{zone.setPointerCapture(sid);}catch(_){} so=[e.clientX,e.clientY]; SFX.resume(); buzz(); });
   zone.addEventListener('pointermove',e=>{ if(e.pointerId!==sid)return; var ox=TSTICK.x, oy=TSTICK.y, dx=e.clientX-so[0], dy=e.clientY-so[1], d=Math.hypot(dx,dy);
     if(!TSOLD&&d>THROW){ var q=1-THROW/d; so[0]+=dx*q; so[1]+=dy*q; dx=e.clientX-so[0]; dy=e.clientY-so[1]; }
-    sdir(dx,dy); if((TSTICK.x!==ox||TSTICK.y!==oy)&&(TSTICK.x||TSTICK.y)) try{navigator.vibrate&&navigator.vibrate(6);}catch(_){} });
+    sdir(dx,dy); if((TSOLD?(TSTICK.x!==ox||TSTICK.y!==oy):!(ox||oy))&&(TSTICK.x||TSTICK.y)) try{navigator.vibrate&&navigator.vibrate(6);}catch(_){} });
   const sUp=e=>{ if(e.pointerId!==sid)return; sEnd(); };
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>zone.addEventListener(ev,sUp));
+  // MOUSE ON THE STICK: hand movement leans it like a thumb does (same 8 ways, dead zone, push depth, trailing centre). A mouse has no spring to feel, so
+  //   when the hand stops the stick holds a beat, then springs home by itself.
+  const MS={R:55,hold:190,home:70}; let mx=0,my=0,mt=0;
+  addEventListener('mousemove',e=>{ if(!DPAD||PAUSED||!pausable()){ mx=my=0; return; } const g=GLIDE.sens||1; mx+=(e.movementX||0)*g; my+=(e.movementY||0)*g;
+    const d=Math.hypot(mx,my); if(d>MS.R){ mx*=MS.R/d; my*=MS.R/d; } if(e.movementX||e.movementY) mt=performance.now(); sdir(mx*THROW/MS.R,my*THROW/MS.R); });
+  function mouseStickTick(){ if(sid!==null) return; if(PAUSED||!pausable()){ if(mx||my||TSTICK.x||TSTICK.y){ mx=my=0; sEnd(); } return; }
+    if((mx||my)&&performance.now()-mt>MS.hold){ const q=Math.max(0,1-(performance.now()-mt-MS.hold)/MS.home); if(q<=0){ mx=my=0; sEnd(); } else sdir(mx*q*THROW/MS.R,my*q*THROW/MS.R); } }
+  addEventListener('keydown',e=>{ if(DPAD&&!e.repeat&&e.key!=='Escape'&&e.key.toLowerCase()!=='p') setTimeout(grabMouse,0); });   // any play key captures the mouse too (a click does nothing else now)
+  function deskTick(){ if(!DPAD) return; mouseStickTick(); [[bT,'z','Z'],[bB,'x','X'],[bX,'c','C']].forEach(q=>q[0].classList.toggle('down',!!(keys[q[1]]||keys[q[2]]))); }   // the panel buttons dip with Z X C
   addEventListener('blur',sEnd); document.addEventListener('visibilitychange',()=>{ if(document.hidden) sEnd(); });   // a call / app switch mid-push never leaves it running
   function drawStick(){
     var n=SCOL[(/knocker_([a-z]+)_/.exec(src)||[])[1]]||'gray', base=simg(n+'_base'), ball=simg(n+'_ball');
-    sVis.x+=(TSTICK.x-sVis.x)*0.45; sVis.y+=(TSTICK.y-sVis.y)*0.45;   // spring the lean so it snaps but doesn't teleport
+    var kx=0,ky=0; if(DPAD){ const K=(a,b,c)=>(keys[a]||keys[b]||keys[c])?1:0; kx=K('d','D','ArrowRight')-K('a','A','ArrowLeft'); ky=K('s','S','ArrowDown')-K('w','W','ArrowUp'); }   // keyboard players see it lean too
+    sVis.x+=((TSTICK.x||kx)-sVis.x)*0.45; sVis.y+=((TSTICK.y||ky)-sVis.y)*0.45;   // spring the lean so it snaps but doesn't teleport
     var W=scv.width, H=scv.height, k=sk*sdpr; sx.setTransform(1,0,0,1,0,0); sx.clearRect(0,0,W,H);
     var ox=(W-SG.w*k)/2, oy=H-SG.h*k;   // base sits on the bottom of the canvas
     if(base.complete&&base.naturalWidth) sx.drawImage(base,ox,oy,SG.w*k,SG.h*k);
@@ -3764,11 +3800,12 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   //   keeps the arcade convention (stick on that side, buttons on the other) -- the flop mirrors the whole pad.
   function placePad(){ const L=document.getElementById('tcolL'), R=document.getElementById('tcolR'); if(!L||!L.appendChild) return;
     const home=PADHAND==='R'?R:L, away=home===L?R:L, btns=TSTICK.on?away:home;
-    home.appendChild(zone); btns.appendChild(bT); btns.appendChild(bB); btns.appendChild(bX);
+    home.appendChild(zone); btns.appendChild(bT); btns.appendChild(bB); btns.appendChild(bX); 
     const art=document.getElementById('tart'); if(art){ const free=TSTICK.on?null:away; if(free) free.appendChild(art); art.style.display=free?'':'none'; } }   // 1211: the cab art fills the bar the buttons don't use   // top->bottom TRAP · GET BIG · BLAST, always one thumb
   window.setPadHand=function(h){ PADHAND=h==='R'?'R':'L'; try{ LS.setItem('htPadHand',PADHAND); }catch(_){} placePad(); syncPauseToggles(); };
   function applyStick(on){ TSTICK.on=on; TSTICK.x=TSTICK.y=TSTICK.mag=0; document.body.classList.toggle('tstick',on); chip.textContent=on?'TOUCH':'STICK';
     placePad(); tpadLayout(); }
+  { const pd=document.getElementById('pdesk'); if(pd) pd.addEventListener('click',()=>{ DESKPAD=!DESKPAD; try{ LS.setItem('htDeskPad',DESKPAD?'stick':'mouse'); }catch(_){} tpadLayout(); syncPauseToggles(); }); }
   { const ph=document.getElementById('phand'); if(ph) ph.addEventListener('click',()=>{ setPadHand(PADHAND==='R'?'L':'R'); banner(PADHAND==='R'?'BUTTONS RIGHT':'BUTTONS LEFT',0.7); }); }
   chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); try{ LS.setItem('htPadMode',TSTICK.on?'stick':'finger'); }catch(_){} });   // 1230: only YOUR tap is saved (every boot used to save the default, which would have pinned old devices to finger mode)
   if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
@@ -3785,11 +3822,13 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
     const inMatch=!DEMO && !(state==='title'||state==='select'||state==='boot'||state==='splash'||state==='inter'||state==='board'||state==='config');   // the boot ident / attract / demo stay clean
     TROT=TOUCHDEV && !CAB2 && innerWidth<innerHeight;   // 1128 (Joe: "the turn your phone message doesnt pop up until the game action starts"): EVERY screen on a portrait phone, from the boot ident on -- it used to wait for inMatch
     document.body.classList.toggle('trot', TROT);
-    if(TOUCHDEV&&IMG.bg&&IMG.bg.width&&IMG.bg.width/IMG.bg.height!==_tpadIR) tpadLayout();   // table art changed aspect -> resize the frame columns
+    if((TOUCHDEV||DPAD)&&IMG.bg&&IMG.bg.width&&IMG.bg.width/IMG.bg.height!==_tpadIR) tpadLayout();   // table art changed aspect -> resize the frame columns
+    if(DPAD!==deskPadWanted()) tpadLayout(); deskTick();
     if(!TMODE) return;
+    if(DPAD&&!TSTICK.on) applyStick(true);
     const tp=document.getElementById('tpad'); tp.style.visibility=inMatch?'visible':'hidden'; tp.style.opacity=(estT>0)?'0':'1'; tp.style.transition='opacity .5s';   // the slow-push venue intro plays clean, the pad fades in after
     document.body.classList.toggle('tbees',PTEAM==='bees'); document.body.classList.toggle('tqueens',PTEAM==='queens');
-    if(IMG.near&&IMG.near.src&&IMG.near.src!==src){ src=IMG.near.src; bT.querySelector('img').src=src; bB.querySelector('img').src=src; }   // your chosen knocker skin
+    if(IMG.near&&IMG.near.src&&IMG.near.src!==src){ src=IMG.near.src; }   // your chosen knocker skin
     const rdy=near.sup>=1&&near.big<=0;
     bB.classList.toggle('rdy',rdy); bB.classList.toggle('on',near.big>0);
     bB.style.setProperty('--p',near.big>0?Math.min(1,near.big/BIGX.dur):Math.min(1,near.sup));      // ring = the GET BIG timer (refills over 7 s, drains while big)
