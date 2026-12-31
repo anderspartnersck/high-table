@@ -558,7 +558,7 @@ const Music=(()=>{ if(Q.has('mute')||Q.get('cab2')==='p2') return {kick(){},upda
     peek(){ return {cue:cn, t:cT}; },
     update(dt){ cueTick(); if(!ready)return; if(menuCueDuck>0)menuCueDuck-=(dt||0.016);
       const live=!DEMO&&(state==='play'||state==='faceoff'||state==='serve'||state==='goal'), duck=(menuCueDuck>0)||!!cv||performance.now()<CABHOLD;   // CABHOLD: the cab reveal's CK cue owns the music until it hands off
-      const puckScreen=(!live && state==='select' && typeof selPhase!=='undefined' && selPhase==='puck');   // the PUCK-SELECT beat owns the mode-select bed
+      const puckScreen=(!live && state==='select' && typeof selPhase!=='undefined' && (selPhase==='puck'||selPhase==='knock'));   // the PUCK-SELECT beat owns the mode-select bed
       const which=BEDFOR[tbl]||'bees';                                     // the VENUE'S gameplay bed (per-table, not per-team)
       beds.a.set( duck?0:((live||puckScreen)?0:0.34));                     // title bed: menus, steps aside for the puck screen + live play
       beds.mS.set(duck?0:(puckScreen?0.42:0));                            // mode-select bed: crossfades IN on the puck screen, HOLDS, fades out on leave
@@ -1035,13 +1035,13 @@ const KFLATC={white:true,house:true,bees:false,queens:false,ice:true,turf:true,r
 const TABLE_PAIR={ bee:['bees','queens'], queens:['queens','bees'], throne:['queens','queens'], bees:['bees','bees'], nachos:['house','turf'], georgias:['georgias','georgiaspink'] };
 const KTEAM={bees:'bees',queens:'queens',house:'bees',white:'bees',turf:'bees',red:'bees',orange:'bees',ice:'queens',royal:'queens',disco:'bees',discopink:'queens',georgias:'bees',georgiaspink:'queens'};
 let P1PICK=false, CURK={a:'turf',team:'bees'};
-function pairOpp(pair,a){ const A=(a==='white'?'house':a);
+function pairOpp(pair,a,team){ const A=(a==='white'?'house':a);
   if(A===pair[0]) return pair[1]; if(A===pair[1]) return pair[0];
-  const t=KTEAM[A]||'bees'; return (KTEAM[pair[1]]!==t)?pair[1]:(KTEAM[pair[0]]!==t?pair[0]:pair[1]); }
+  const t=team||KTEAM[A]||'bees'; return (KTEAM[pair[1]]!==t)?pair[1]:(KTEAM[pair[0]]!==t?pair[0]:pair[1]); }
 function applyTablePair(name){ const pair=TABLE_PAIR[name]; if(!pair||CAB2) return;
   if(twoP && (Q.get('p1knock')||Q.get('p2knock'))) return;                    // per-player 2P picks own both ends
   const a=P1PICK?CURK.a:pair[0], team=P1PICK?CURK.team:(KTEAM[a]||'bees');
-  const o=(P1PICK&&CUP.on&&CUP.oppK)?CUP.oppK:((P1PICK&&(a==='house'||a==='white'))?'turf':pairOpp(pair,a)); setMatchKnockers(a, team, o, true);   // Joe 1129: both knockers hold all series (CUP.oppK = the CPU's game-1 knocker)   // Joe 1129: the white HOUSE player keeps the green CPU on the Rivalry (away games)
+  const o=(P1PICK&&CUP.on&&CUP.oppK)?CUP.oppK:((P1PICK&&(a==='house'||a==='white'))?'turf':pairOpp(pair,a,team)); setMatchKnockers(a, team, o, true);   // Joe 1129: both knockers hold all series (CUP.oppK = the CPU's game-1 knocker)   // Joe 1129: the white HOUSE player keeps the green CPU on the Rivalry (away games)
   if(pair[0]===pair[1] && KTEAM[o]===team) OTEAM=team; }   // mirror tables (Honey Hole bees v bees, Throne queens v queens): the opponent keeps its real team
 function setMatchKnockers(p1key,p1team,p2key,_fromTable){ var a=KSPR[p1key]?p1key:'turf', b=KSPR[p2key]?p2key:oppKnock(a);
   if(!_fromTable){ CURK={a:a, team:p1team||(a==='queens'?'queens':'bees')}; }   // p2key omitted -> contrast of P1
@@ -2130,24 +2130,25 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   ctx.restore(); }
 // PUCK beat (second half of the cold-open SELECT): pick the puck the DROP squashes into. Big spinning PuckArt
 //   preview, cycled ◄►; stick ↕ / Up-Down backs out to the TABLE beat. Lives on the same carpet as drawSelect.
-function drawPuck(){ const P=(typeof CFG_PUCKS!=='undefined'&&CFG_PUCKS[puckIdx])||{k:'lit',n:'CLASSIC'}, col=(typeof CFG_PCOL!=='undefined'&&CFG_PCOL[P.k])||'#fff', venue=(typeof SELLIST!=='undefined'&&SELLIST[selIdx])||{name:''};
+function drawPuck(){ const _kn=selPhase==='knock', _ks=_kn?selKnocks():null, P=_kn?(_ks[knockIdx]||_ks[0]):((typeof CFG_PUCKS!=='undefined'&&CFG_PUCKS[puckIdx])||{k:'lit',n:'CLASSIC'}), col=_kn?(KGLOWC[P.k]||'#fff'):((typeof CFG_PCOL!=='undefined'&&CFG_PCOL[P.k])||'#fff'), venue=(typeof SELLIST!=='undefined'&&SELLIST[selIdx])||{name:''};
   ctx.save();
   const _stg=UI3D.stage(ctx,VW,VH); if(_stg)UI3D.warm();   // 3D EDITION: the puck stage plate
   if(_stg){ }
   else if(IMG.carpet){ const im=IMG.carpet,ir=im.width/im.height,br=VW/VH; let dw,dh,dx,dy; if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;} ctx.drawImage(im,dx,dy,dw,dh); ctx.fillStyle='rgba(4,3,12,.5)'; ctx.fillRect(0,0,VW,VH); }
   else { ctx.fillStyle='rgba(2,2,10,.72)'; ctx.fillRect(0,0,VW,VH); }
   ctx.textAlign='center';
-  ctx.fillStyle='#cfe6ff'; ctx.shadowColor='#27f6ff'; ctx.shadowBlur=12; ctx.font=`900 ${Math.round(VH*0.036)}px "Helvetica Neue",Arial`; ctx.fillText('CHOOSE YOUR PUCK',VW/2,VH*0.135);
+  ctx.fillStyle='#cfe6ff'; ctx.shadowColor='#27f6ff'; ctx.shadowBlur=12; ctx.font=`900 ${Math.round(VH*0.036)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?'CHOOSE YOUR KNOCKER':'CHOOSE YOUR PUCK',VW/2,VH*0.135);
   if(venue.name){ ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText('AT · '+venue.name,VW/2,VH*0.185); }
+  if(_kn) drawKnockPv(P.k,col); else
   if(_stg&&window.HT3D_OPT&&HT3D_OPT.puck3d&&UI3D.puck(ctx,P.k,clock*3)){ }   // 3D EDITION: the 3D turntable (opt-in ?puck3d=1, Joe 1118 painterly rule)
   else if(_stg&&window.PuckArt&&UI3D.spot()){ const sp=UI3D.spot(); PuckArt.draw(ctx,sp.x,sp.y-sp.r*0.12,sp.r,{style:P.k,t:clock,spin:clock*3,blk:true}); }   // a style with no 3D model (ENERGY): the 2D chip on the same spot
   else if(window.PuckArt){ ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=44; PuckArt.draw(ctx,VW/2,VH*0.45,Math.min(VW,VH)*0.135,{style:P.k,t:clock,spin:clock*3,blk:true}); ctx.restore(); }   // preview the TRUE style (white 'lit' reads white, not the pink 'classic')
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=12; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
   ctx.fillText('◄',VW*0.2,VH*0.46); ctx.fillText('►',VW*0.8,VH*0.46);
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=26; fitFont(P.n,900,VH*0.078,VW*0.5); ctx.fillText(P.n,VW/2,VH*0.66);
-  ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText((puckIdx+1)+' / '+CFG_PUCKS.length,VW/2,VH*0.72);
-  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE — DROP IT':'◄ STICK ►   ·   PUSH BLAST — DROP IT',VW/2,VH*0.82); }
-  ctx.fillStyle='#5f7484'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.02)}px "Helvetica Neue",Arial`; ctx.fillText('↕ STICK — BACK TO TABLE',VW/2,VH*0.885);
+  ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?(knockIdx+1)+' / '+_ks.length:(puckIdx+1)+' / '+CFG_PUCKS.length,VW/2,VH*0.72);
+  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE':'◄ STICK ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE — DROP IT':'◄ STICK ►   ·   PUSH BLAST — DROP IT'),VW/2,VH*0.82); }
+  ctx.fillStyle='#5f7484'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.02)}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'SWIPE ↕ — BACK':'↕ STICK — BACK',VW/2,VH*0.885);
   ctx.restore(); }
 // STYLIZED TRANSITION overlay (drawn on the VISIBLE canvas over the blit): skewed CARPET WIPE curtain carrying
 //   ben-day/halftone COMIC cut-out dots + hard ink edges (Spider-Verse) and a 70s op-art hue-cycle. Swap @ peak.
@@ -2895,7 +2896,7 @@ const L3 = (function(){
 
 window.HT3D = L3;   // 3D EDITION: a handle for tools/_qa/smoke3d.mjs (the game script is one IIFE)
 
-window.HT3D_UIMETA = {"puck_rect":[0.4036952919960022,0.3178113805770874,0.19260941600799564,0.22851774940490727],"pucks":{"classic":1,"lit":1,"zebra":16,"hive":16,"royal":16,"contested":16},"made_by":"blender/ui_menu.py","blender":"5.2.3 LTS","plate":[1920,1080],"frames":16,"carpet":"sprites/carpet_hyscore.png (Joe)","note":"puck_rect = x,y,w,h of the turntable crop in plate-normalised coords; frame k = spin -tau*k/frames","tables":["bee","queens","nachos","bees","throne","killscreen"]};
+window.HT3D_UIMETA = {"puck_rect":[0.4036952919960022,0.3178113805770874,0.19260941600799564,0.22851774940490727],"pucks":{"classic":1,"lit":1,"zebra":16,"hive":16,"royal":16,"contested":16},"made_by":"blender/ui_menu.py","blender":"5.2.3 LTS","plate":[1920,1080],"frames":16,"carpet":"sprites/carpet_hyscore.png (Joe)","note":"puck_rect = x,y,w,h of the turntable crop in plate-normalised coords; frame k = spin -tau*k/frames","tables":["bee","queens","nachos","bees","throne","killscreen","georgias"]};
 // UI3D — the 3D EDITION's menu plates (Joe 1112: "make sure you hit the UI menus"). RENDER-ONLY.
 //   TITLE   the carpet as a real lit 3D floor (blender/ui_menu.py: Joe's carpet_hyscore art, key pool, gold/violet rims, haze)
 //   SELECT  each venue's own Blender table (blender/tables/build_table.py --shots menu), cross-dissolving as you cycle
@@ -3108,7 +3109,7 @@ function draw(){
     // an exit has to be VISIBLE or it may as well not exist -- this screen used to offer only a rematch
     ctx.fillStyle='#6f8496';ctx.font=`700 ${Math.round(VH*0.028)}px "Helvetica Neue",Arial`;if(!CAB2||UP2HOME){ const EX=CAB2?'START':(TOUCHUI?'❚❚':'ESC / START'); ctx.fillText(EX+(HYSCORE?' — back to the attract':' — back to the menu'),VW/2,VH*0.69); }   // 2-UP: only when the console launched it (else there is nowhere to go)   // 1211: every device gets the exit it can press (the phone's ❚❚ button, the stick's START)
     ctx.restore();}
-  if(state==='select'){ if(selPhase==='puck') drawPuck(); else drawSelect(); }
+  if(state==='select'){ if(selPhase==='puck'||selPhase==='knock') drawPuck(); else drawSelect(); }
   if(state==='champion') drawChampion();
   if(celebCard) drawCelebCard();
   if(flashT>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=flashT*0.16;ctx.fillStyle=flashCol;ctx.fillRect(0,0,VW,VH);ctx.restore();}
@@ -3322,22 +3323,30 @@ let sideIdx=0;
 function curSel(){ const s=SELLIST[selIdx]||SELLIST[0]; return (s&&s.pickSide&&selPhase!=='venue')?SIDEROWS[sideIdx]:s; }
 // SELECT is a two-beat cold-open: 'venue' (cycle the table + mode) -> BLAST -> 'puck' (cycle the puck the DROP
 //   squashes into) -> BLAST -> the match. Puck beat reuses the jailbreak CFG_PUCKS styles + PuckArt preview.
-let selPhase='venue', puckIdx=0;
+let selPhase='venue', puckIdx=0, knockIdx=0;
+// KNOCKER BEAT (Joe 1230: "have the classic mirror sheen available for the knocker select ... the classic ones work much better for
+//   the throne room"): table -> (side) -> KNOCKER -> puck. The table's own knocker is first, so one press keeps the old flow. BEES and
+//   QUEENS only show where the table seats them; every neutral skin goes anywhere. The away-game rows (QUEENS RANSOM / BEE AFRAID) keep theirs.
+function fixedKnock(){ const s=SELLIST[selIdx]; return !!(s&&s.tag&&s.tag.indexOf('@')>=0); }
+function selKnocks(){ const s=curSel(), d=(s.knock==='house')?'white':s.knock, own=CFG_KNOCKS.filter(K=>K.k===d); return own.concat(CFG_KNOCKS.filter(K=>K.k!==d&&K.k!=='bees'&&K.k!=='queens')); }
+function drawKnockPv(k,col){ const im=CFG_KIMG[k]; if(!(im&&im.complete&&im.naturalWidth)) return; const w=Math.min(VW,VH)*0.40, h=w*im.naturalHeight/im.naturalWidth, x=VW/2, y=VH*0.42;
+  ctx.save(); ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x,y+h*0.30,w*0.42,h*0.12,0,0,6.2832); ctx.fill(); ctx.shadowColor=col; ctx.shadowBlur=36; ctx.drawImage(im,x-w/2,y-h/2,w,h); ctx.restore(); }
 // STYLIZED TRANSITION (canvas, render-only): a skewed carpet wipe carrying ben-day/halftone comic cut-out +
 //   a 70s op-art hue-cycle. The state SWAP fires at peak cover, so it reads as a stylized cut, not a fade.
 const TRANS={on:false,t:0,dur:0.78,style:'carpet',swap:null,swapped:false,sfx:null};
 function transition(style,swapFn,dur,sfxFn){ TRANS.on=true; TRANS.t=0; TRANS.dur=dur||0.78; TRANS.style=style; TRANS.swap=swapFn||null; TRANS.swapped=false; TRANS.sfx=sfxFn||null; }
 function selCycle(d){ if(TRANS.on)return;   // don't cycle while a wipe is covering the screen — a twitch during the venue->puck wipe (selPhase flips at the swap peak, not now) would land you on the PUCK beat for a DIFFERENT table than you confirmed
-  if(selPhase==='puck'){ puckIdx=(puckIdx+d+CFG_PUCKS.length)%CFG_PUCKS.length; } else if(selPhase==='side'){ sideIdx=(sideIdx+d+2)%2; } else { selIdx=(selIdx+d+SELLIST.length)%SELLIST.length; } SFX.cursor(); }
-function selBack(){ if(TRANS.on||selPhase==='venue')return; const s0=SELLIST[selIdx]; selPhase=(selPhase==='puck'&&s0&&s0.pickSide)?'side':'venue'; SFX.cursor(); }   // puck -> side (Rivalry) -> table   // puck beat -> back to the TABLE beat (stick ↕ / Up-Down)
+  if(selPhase==='knock'){ const n=selKnocks().length; knockIdx=(knockIdx+d+n)%n; } else if(selPhase==='puck'){ puckIdx=(puckIdx+d+CFG_PUCKS.length)%CFG_PUCKS.length; } else if(selPhase==='side'){ sideIdx=(sideIdx+d+2)%2; } else { selIdx=(selIdx+d+SELLIST.length)%SELLIST.length; } SFX.cursor(); }
+function selBack(){ if(TRANS.on||selPhase==='venue')return; const s0=SELLIST[selIdx]; selPhase=(selPhase==='puck'&&!fixedKnock())?'knock':((selPhase==='puck'||selPhase==='knock')&&s0&&s0.pickSide)?'side':'venue'; SFX.cursor(); }   // puck -> side (Rivalry) -> table   // puck beat -> back to the TABLE beat (stick ↕ / Up-Down)
 function goSelect(){ SFX.cut(); rebuildSelList(); preloadTables(); transition('carpet',()=>{ if(SELJAIL){ state='config'; cfgRow=0; } else { state='select'; selIdx=0; selPhase='venue'; } }); }   // slap cut, NOT a mode_select sting — the title bed carries straight into the venue screen (mode_select is reserved for the PUCK screen; the old sting also duck-blocked the puck bed for ~8s)   // arcade -> SELLIST; JAILBREAK -> the full venue/puck/knocker CONFIG picker
 function playEntry(s){ P1PICK=true; setMatchKnockers(s.knock, s.team==='queens'?'queens':'bees'); setTable(s.tbl);   // far = the contrast of the arcade row's knocker
   estAd = s.tag ? {name:s.name, tag:s.tag} : null;   // a tagged edition shows its AD on the establish card; plain venue = the venue card
   startMatch(); }
 function selConfirm(){
   if(selPhase==='venue'){ const s0=SELLIST[selIdx]; if(s0&&s0.pickSide){ try{SFX.clack(0.4);}catch(e){} transition('carpet',()=>{ selPhase='side'; }); return; } }   // Rivalry: TABLE -> SIDE beat
+  if(selPhase!=='puck'&&selPhase!=='knock'&&!fixedKnock()){ try{SFX.clack(0.4);}catch(e){} transition('carpet',()=>{ selPhase='knock'; knockIdx=0; }); return; }   // TABLE / SIDE -> KNOCKER beat
   if(selPhase!=='puck'){ try{SFX.clack(0.4);}catch(e){} transition('carpet',()=>{ selPhase='puck'; puckIdx=0; }); return; }   // soft confirm tick on the venue pick (the two other beats already sting)   // TABLE beat -> PUCK beat (carpet wipe). No one-shot cue — the mode-select BED crossfades in + HOLDS via Music.update (was a mode_select sting that flashed then reverted to the title theme)
-  const s=curSel(), P=CFG_PUCKS[puckIdx]||CFG_PUCKS[0];
+  const s0=curSel(), kp=fixedKnock()?null:selKnocks()[knockIdx], s=kp?Object.assign({},s0,{knock:kp.k==='white'?'house':kp.k}):s0, P=CFG_PUCKS[puckIdx]||CFG_PUCKS[0];   // your pick; the TEAM stays the table's
   PUCKSTYLE=P.k; PUCKCOL=CFG_PCOL[P.k]||'#fff';                                 // lock in the chosen puck — THE DROP squashes into this colour/style (foDrop @ side.html faceoff)
   SFX.menu('mode_confirm',0.7);   // PUCK beat -> game (comic cut-out smash) — confirm cue, stops any lingering menu cue
   transition('comic',()=>{ if(CUP.on){ CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; P1PICK=true; setMatchKnockers(s.knock, s.team==='queens'?'queens':'bees'); setTable(s.tbl); applySeries(); } playEntry(s); selPhase='venue'; }); }   // the pick lands BEFORE the series reads its home end
@@ -3538,7 +3547,7 @@ addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==
   if(e.key==='Escape' && (state==='win'||state==='champion')){ e.preventDefault(); if(CAB2){ if(UP2HOME) try{ parent.postMessage({ht:'menu'},'*'); }catch(_){} return; } backToMenu(); return; }   // 1211: 2-UP = the page's way home (a 2-UP frame must not open its own picker)
   if(e.key==='Escape' && HOMEURL && (REEL||state==='boot'||state==='splash'||state==='inter'||state==='board'||state==='title')){ e.preventDefault(); location.href=HOMEURL; return; }   // owner: ESC on the attract = back to the console
   if((e.key==='Escape'||e.key.toLowerCase()==='p') && (pausable() || !pauseEl.classList.contains('hidden'))){ e.preventDefault(); togglePause(); return; }   // PAUSE MENU (active match only, so 'win' rematch + title 2P toggle below are untouched)
-  if((state==='title')&&e.key.toLowerCase()==='p'){twoP=!twoP;return;}if(state==='select'&&e.key==='ArrowLeft'){selCycle(-1);return;}if(state==='select'&&e.key==='ArrowRight'){selCycle(1);return;}if(state==='config'&&e.key==='ArrowLeft'){cfgCycle(-1);return;}if(state==='config'&&e.key==='ArrowRight'){cfgCycle(1);return;}if(state==='config'&&e.key==='ArrowUp'){cfgRowMove(-1);return;}if(state==='config'&&e.key==='ArrowDown'){cfgRowMove(1);return;}if(state==='select'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){if(selPhase!=='venue')selBack();else if(!CAMP)engineCycleMode();return;}   /* 1122 Joe (master f0d9556): ↕ must cycle EXHIBITION → RAISE IT → CASTLE RULES on the table beat, as the chip says (was back-out only) */if(!CAMP&&(state==='title'||(state==='select'&&selPhase!=='puck'))&&e.key.toLowerCase()==='c'){engineCycleMode();return;}if((state==='title')&&e.key.toLowerCase()==='t'){setTable(TKEYS[(TKEYS.indexOf(tbl)+1)%TKEYS.length]);return;}if(e.key.toLowerCase()==='m'&&!((twoP||CAB2)&&(state==='play'||state==='faceoff'||state==='serve'))){MONO=!MONO;banner(MONO?'MONOCHROME':'COLOR',0.8);return;}if(e.key.toLowerCase()==='y'){const w=window.__toggleWays?window.__toggleWays():8;banner(w+'-WAY STICK',1.0);return;}if(state==='play'&&!DEMO&&near.sup>=1&&(e.key===' '||e.key.toLowerCase()==='f')){e.preventDefault();bigUp(near,PTEAM);return;}if(state==='play'&&twoP&&!CAB2&&far.sup>=1&&(e.key==='Enter'||e.key==='/')){e.preventDefault();bigUp(far,OTEAM);return;}if(REG&&e.key.toLowerCase()==='s'){try{LS.setItem('sideRink.'+tbl,JSON.stringify(RINK));}catch(_){}const j=JSON.stringify({nearY:+RINK.nearY.toFixed(3),farY:+RINK.farY.toFixed(3),nearHalf:+RINK.nearHalf.toFixed(3),farHalf:+RINK.farHalf.toFixed(3),cx:+RINK.cx.toFixed(3)});console.log('RINKPRESET '+tbl+':  '+j);banner('SAVED '+(TNAME[tbl]||tbl),1.2);return;}if(REG&&e.key.toLowerCase()==='r'){try{LS.removeItem('sideRink.'+tbl);}catch(_){}location.reload();return;}if(e.key>='1'&&e.key<='3'&&(state==='title'||state==='win'))DIFF=+e.key-1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}begin();}});
+  if((state==='title')&&e.key.toLowerCase()==='p'){twoP=!twoP;return;}if(state==='select'&&e.key==='ArrowLeft'){selCycle(-1);return;}if(state==='select'&&e.key==='ArrowRight'){selCycle(1);return;}if(state==='config'&&e.key==='ArrowLeft'){cfgCycle(-1);return;}if(state==='config'&&e.key==='ArrowRight'){cfgCycle(1);return;}if(state==='config'&&e.key==='ArrowUp'){cfgRowMove(-1);return;}if(state==='config'&&e.key==='ArrowDown'){cfgRowMove(1);return;}if(state==='select'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){if(selPhase!=='venue')selBack();else if(!CAMP)engineCycleMode();return;}   /* 1122 Joe (master f0d9556): ↕ must cycle EXHIBITION → RAISE IT → CASTLE RULES on the table beat, as the chip says (was back-out only) */if(!CAMP&&(state==='title'||(state==='select'&&selPhase!=='puck'&&selPhase!=='knock'))&&e.key.toLowerCase()==='c'){engineCycleMode();return;}if((state==='title')&&e.key.toLowerCase()==='t'){setTable(TKEYS[(TKEYS.indexOf(tbl)+1)%TKEYS.length]);return;}if(e.key.toLowerCase()==='m'&&!((twoP||CAB2)&&(state==='play'||state==='faceoff'||state==='serve'))){MONO=!MONO;banner(MONO?'MONOCHROME':'COLOR',0.8);return;}if(e.key.toLowerCase()==='y'){const w=window.__toggleWays?window.__toggleWays():8;banner(w+'-WAY STICK',1.0);return;}if(state==='play'&&!DEMO&&near.sup>=1&&(e.key===' '||e.key.toLowerCase()==='f')){e.preventDefault();bigUp(near,PTEAM);return;}if(state==='play'&&twoP&&!CAB2&&far.sup>=1&&(e.key==='Enter'||e.key==='/')){e.preventDefault();bigUp(far,OTEAM);return;}if(REG&&e.key.toLowerCase()==='s'){try{LS.setItem('sideRink.'+tbl,JSON.stringify(RINK));}catch(_){}const j=JSON.stringify({nearY:+RINK.nearY.toFixed(3),farY:+RINK.farY.toFixed(3),nearHalf:+RINK.nearHalf.toFixed(3),farHalf:+RINK.farHalf.toFixed(3),cx:+RINK.cx.toFixed(3)});console.log('RINKPRESET '+tbl+':  '+j);banner('SAVED '+(TNAME[tbl]||tbl),1.2);return;}if(REG&&e.key.toLowerCase()==='r'){try{LS.removeItem('sideRink.'+tbl);}catch(_){}location.reload();return;}if(e.key>='1'&&e.key<='3'&&(state==='title'||state==='win'))DIFF=+e.key-1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}begin();}});
 addEventListener('keyup',e=>{if(e.key==='Shift')keyShift=false;keys[e.key]=false;});
 // ---- PAUSE MENU wiring (live control toggles; PAUSED freezes the sim, render keeps going, NOTHING resets) ----
 const pauseEl=document.getElementById('pause');
