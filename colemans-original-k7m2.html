@@ -858,6 +858,7 @@ if(!Object.prototype.hasOwnProperty.call(RAISE,CUP.variant)) CUP.variant='standa
 let TARGET=7, champT=0;              // TARGET = goals to win this match (the series sets it per game); champT = trophy-cinematic clock
 let mouseDown=false, puckHeld=null, grabT=0, grabCool=0, grabPrev=false, blastPrev=false, bigPrev1=false, farBigPrev=false, deckGrab=false, deckBlast=false, trapArmed=false;   // TRAP = hold (mouse / C / deck) to catch+charge · BLAST = tap (V / X / deck) to fire / lunge
 addEventListener('blur',function(){ mouseDown=false; if(typeof keys==='object')for(var k in keys)keys[k]=false; });   // clear stuck input on focus loss
+let EXDIFF=1;   // the level of a ONE-GAME match (EXHIBITION / CASTLE RULES): PRO unless picked. 1230 FIX: the attract demo plays at ALL-STAR and a series climbs to it, and neither gave the level back, so waiting through the demo quietly started a new player against ALL-STAR (gate: tools/_qa/first_game_cpu.mjs)
 let DIFF=1; const DIFFS=[{n:'ROOKIE',spd:5.0,lead:0.0},{n:'PRO',spd:7.5,lead:0.06},{n:'ALL-STAR',spd:8.5,lead:0.10}];   // ALL-STAR 1123 (Joe, Q3741 SOFTER): lead 0.14 -> 0.10 (the long lead OVER-COMMITTED on every intercept, so ALL-STAR played EASIER than PRO: striker 30% vs 18%) and spd 10.5 -> 8.5, so a skilled player wins ~70% with the CPU SOUL verbs on. Gate: tools/_qa/cpu_tiers.mjs
 // CPU SOUL (1123): the 1P CPU gets the player's verbs + the old yomi READ (breakaway's DIFF.read lineage .40/.58/.80).
 //   read  = chance it reads the side of your shot from your mallet-vs-puck line and commits its guard there (else it
@@ -913,7 +914,10 @@ if(!CPUOLD&&!CPUPERS) CPUEASE.forEach((e,i)=>{ if(e.d) Object.assign(DIFFS[i],e.
 //   reads as sitting on the lead. PRESS: (1) while the puck is on YOUR half it steps up off its line to `up` and back, never while you
 //   are lined up to shoot or the puck is coming; (2) ahead, it does not slow down: it gambles, stepping further out (`gam` a goal of lead)
 //   and shooting more, so a lead OPENS its net instead of closing it. Same speed cap, same physics, no puck help.
-const CPUPRESS=(!CPUOLD&&!CPUPERS&&Q.get('cpu')!=='eased')?[{up:0.35,gam:0.05,shoot:0.16},{up:0.46,gam:0.06,shoot:0.18,react:0.055},{up:0.40,gam:0.07,shoot:0.16,react:0.087}]:null;
+// EASIER WINS (1230 night, the DEFAULT; Joe: "frustratingly hard to get a win sometimes" -> played by bots, then "go live"): the same PRESS CPU, it just SEES the puck a
+//   few hundredths later at every level. Human proxy wins about 78 / 51-60 / 26-38 % (was 61-69 / 31-38 / 19-28). ?cpu=press = the CPU before this (tag ht-cpu-press-1230).
+const CPUPRESS=(!CPUOLD&&!CPUPERS&&Q.get('cpu')!=='eased')?(Q.get('cpu')==='press'?[{up:0.35,gam:0.05,shoot:0.16},{up:0.46,gam:0.06,shoot:0.18,react:0.055},{up:0.40,gam:0.07,shoot:0.16,react:0.087}]
+  :[{up:0.35,gam:0.05,shoot:0.16,react:0.085},{up:0.46,gam:0.06,shoot:0.18,react:0.08},{up:0.40,gam:0.07,shoot:0.16,react:0.097}]):null;
 const CPUREACT=CPUEASE.map((e,i)=>(CPUOLD||CPUPERS)?0:((CPUPRESS&&CPUPRESS[i].react)||e.react||0)), cpuSeen=[];
 function cpuSee(r){ if(!(r>0)){ cpuSeen.length=0; return puck; }   // no lag: the puck itself (the old CPU, byte for byte)
   cpuSeen.push({t:clock,X:puck.X,Y:puck.Y,vX:puck.vX,vY:puck.vY,blT:puck.blT,blO:puck.blO});
@@ -1160,7 +1164,7 @@ const BLASTX={ wind:0.12, strike:0.18, reach:1.6, v:1.7, life:1.1, swing:0.55, m
 //   `fill` s of LIVE play have run (the clock stops for face-offs, the goal sequence, pause and menus). Firing it -- hit OR
 //   miss -- restarts the full cooldown; a goal restarts BOTH. No touch, volley, carom or READ adds anything. Same clock for
 //   the CPU. k.bm = cooldown progress 0..1 (1 = ready); the base HUD ring shows it. Local-only switch: ?blastcd=<seconds>.
-const BLASTM={ fill:((LS.local||LS.app)&&+Q.get('blastcd')>0)?Math.max(3,Math.min(120,+Q.get('blastcd'))):20 };   // Joe 1129: "go to 20 seconds for the blast" (was 30)
+const BLASTM={ fill:((LS.local||LS.app)&&+Q.get('blastcd')>0)?Math.max(3,Math.min(120,+Q.get('blastcd'))):(/^(hard|old|press|eased|personas)$/.test(Q.get('cpu')||'')?20:14) };   // Joe 1230: more BLASTs, 20 -> 14 s (1129: 30 -> 20); the kept older CPUs keep their 20
 const BIGX={ cd:7.0, dur:1.4 };   // GET BIG is a TIMER: cd s to refill (both sides), dur s of size (was a hit-built meter + 2.6 s)   // knocker-vs-knocker restitution on a hard clank (low = thuddy, high = billiard)
 // TRAP feel (Joe 2026-06-22): catch leniency, charge time, and the shot. AIM pulls the fired puck UP-ICE toward
 //   the far mouth so a trapped shot can't dribble sideways into your own net (the old own-goal-rally cause). aim=0
@@ -2136,17 +2140,16 @@ function fitFont(txt,weight,px,maxW){ px=Math.round(px); ctx.font=`${weight} ${p
 //   brush lettering -- each with an icon popping out of the frame and the segmented meter SAYING the fact (speed gauge, CPU level, goals to win, mode).
 const PICKCOL={bee:'#ffe23a',queens:'#b14cff',bees:'#ffb52e',throne:'#b14cff',georgias:'#ff3fae',nachos:'#b8f03a',killscreen:'#7f8bff'};
 function pickOpp(s){ const a=s.knock, pr=TABLE_PAIR[s.tbl]; return (a==='house'||a==='white'||!pr)?'turf':pairOpp(pr,a,s.team); }   // the knocker the CPU will hold on this pick
+const SIREN=new Image(); if(!CAB2) SIREN.src='sprites/icon_siren.webp';
 function infoIcon(k,cx,cy,r,col,s){ const pic=(im,f)=>{ if(!(im&&im.complete&&im.naturalWidth)) return; const q=im.naturalWidth/im.naturalHeight, h=q>1?2*r*f/q:2*r*f; ctx.drawImage(im,cx-h*q/2,cy-h/2,h*q,h); };
   ctx.save();
   if(k==='cpu') pic(CFG_KIMG[pickOpp(s)],1.25);
   else if(k==='you') pic(CFG_KIMG[s.knock==='house'?'white':s.knock],1.25);
   else if(k==='cup') pic(CUPIMG,1.3);
   else if(k==='castle') pic(CKLOGO,1.05);
-  else if(k==='lamp'){ const on=0.5+0.5*Math.sin(clock*5);                               // the goal light
-    const hg=ctx.createRadialGradient(cx,cy-r*0.15,r*0.2,cx,cy-r*0.15,r*1.35); hg.addColorStop(0,`rgba(255,50,40,${(0.45+0.35*on).toFixed(2)})`); hg.addColorStop(1,'rgba(255,30,30,0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(cx,cy-r*0.15,r*1.35,0,6.2832); ctx.fill();
-    ctx.lineWidth=Math.max(2,r*0.14); ctx.strokeStyle='#07060c'; const g=ctx.createLinearGradient(cx-r*0.6,0,cx+r*0.6,0); g.addColorStop(0,'#8e0c12'); g.addColorStop(0.35,on>0.5?'#ff7a6a':'#ff3b35'); g.addColorStop(1,'#7a0a10');
-    ctx.beginPath(); ctx.moveTo(cx-r*0.56,cy+r*0.42); ctx.lineTo(cx-r*0.56,cy-r*0.15); ctx.arc(cx,cy-r*0.15,r*0.56,Math.PI,0); ctx.lineTo(cx+r*0.56,cy+r*0.42); ctx.closePath(); ctx.stroke(); ctx.fillStyle=g; ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(cx-r*0.36,cy-r*0.30,r*0.13,r*0.58); ctx.beginPath(); ctx.rect(cx-r*0.78,cy+r*0.42,r*1.56,r*0.34); ctx.stroke(); ctx.fillStyle='#c9ccd6'; ctx.fill(); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(cx-r*0.78,cy+r*0.60,r*1.56,r*0.16); }
+  else if(k==='lamp'){ const on=0.5+0.5*Math.sin(clock*4.2), im=SIREN;                  // the goal siren: Joe's own painting, cut from his RIVALRY cabinet (tools/cut_siren.py); low | lit
+    const hg=ctx.createRadialGradient(cx,cy,r*0.2,cx,cy,r*1.5); hg.addColorStop(0,`rgba(255,60,25,${(0.12+0.42*on).toFixed(2)})`); hg.addColorStop(1,'rgba(255,30,20,0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(cx,cy,r*1.5,0,6.2832); ctx.fill();
+    if(im.complete&&im.naturalWidth){ const n=im.naturalWidth/2, w=r*2.35, h=w*im.naturalHeight/n; ctx.drawImage(im,0,0,n,im.naturalHeight,cx-w/2,cy-h/2,w,h); ctx.globalAlpha=on; ctx.drawImage(im,n,0,n,im.naturalHeight,cx-w/2,cy-h/2,w,h); ctx.globalAlpha=1; } }
   else if(k==='coin'){ ctx.translate(cx,cy); ctx.scale(Math.max(0.25,Math.abs(Math.cos(clock*1.6))),1); ctx.lineWidth=Math.max(2,r*0.16); ctx.strokeStyle='#07060c'; ctx.beginPath(); ctx.arc(0,0,r*0.86,0,6.2832); ctx.stroke(); const g=ctx.createLinearGradient(0,-r,0,r); g.addColorStop(0,'#fff3a8'); g.addColorStop(0.45,'#ffcf2a'); g.addColorStop(1,'#a86a08'); ctx.fillStyle=g; ctx.fill();
     ctx.lineWidth=Math.max(1,r*0.07); ctx.strokeStyle='rgba(90,50,0,.7)'; ctx.beginPath(); ctx.arc(0,0,r*0.66,0,6.2832); ctx.stroke(); ctx.fillStyle='#5a3200'; ctx.beginPath(); [[-.4,.3],[-.46,-.22],[-.2,.02],[0,-.36],[.2,.02],[.46,-.22],[.4,.3]].forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*r,p[1]*r)); ctx.closePath(); ctx.fill(); }
   else if(window.PuckArt){ const n=k==='turbo'?4:k==='heavy'?0:2; ctx.strokeStyle=col; ctx.lineCap='round';      // SPEED: the white puck with its speed lines
@@ -3246,7 +3249,7 @@ function reelStartSeg(s){ reelT=0; interT=0; interAct=s.act||'splash'; interDur=
 function reelAdvance(){ if(!REEL) return; const next=(reelIdx+1)%REELSEG.length, s=REELSEG[next], w=s.wipe||'carpet';
   const wsfx = (w==='clash') ? (()=>{ try{SFX.resume();SFX.hit(0.85);}catch(e){} }) : (()=>{ try{SFX.resume();SFX.cut();}catch(e){} });   // clash = crest-collision impact; comet/carpet = a slap — fired at the wipe's visual peak
   transition(w, ()=>{ reelIdx=next; reelStartSeg(s); }, (w==='clash')?0.9:0.82, wsfx); }
-function reelExit(){ REEL=false; DEMO=false; reelIdx=-1; splashIdle=0; if(togoEl) togoShow(false); }   // any input -> drop back to the menu
+function reelExit(){ REEL=false; DEMO=false; DIFF=EXDIFF; reelIdx=-1; splashIdle=0; if(togoEl) togoShow(false); }   // any input -> drop back to the menu
 function adFont(txt,w,px,maxW){ px=Math.round(px); ctx.font=w+' '+px+'px "Helvetica Neue",Arial'; while(px>11&&ctx.measureText(txt).width>maxW){ px-=2; ctx.font=w+' '+px+'px "Helvetica Neue",Arial'; } }   // shrink-to-fit so ad copy never clips
 function drawAds(sT,dur){ const CW=VW,CH=VH, n=ADS.length||1, per=(dur||ADS_DUR)/n, idx=Math.min(n-1,Math.floor(sT/per)), lt=sT-idx*per, ad=ADS[idx]||{}, im=ADIMG[ad.k];
   ctx.fillStyle='#05030c'; ctx.fillRect(0,0,CW,CH);
@@ -3348,7 +3351,7 @@ function winPress(){ msgT=0; msg2T=0;   // the old '<X> WINS' never lingers onto
       resetSeries(); CUP.on=true; goSelect(); return; }                         // Joe 1129: 1P eliminated -> the score screen, then PUSH = back to the TABLE PICKER (arcade game over; RAISE IT stays the mode)
     else { applySeries(); startMatch(); return; } }
   startMatch(); }
-function resetSeries(){ CUP.hist=[]; CUP.home=null; CUP.oppK=null; CUP.on=false; CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; champUnlock=null; champUnlockKey=null; champTeam=null; champBonus=null; champT=0; TARGET=7; pendBanner=null; }   // drop any armed series banner too
+function resetSeries(){ DIFF=EXDIFF; CUP.hist=[]; CUP.home=null; CUP.oppK=null; CUP.on=false; CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; champUnlock=null; champUnlockKey=null; champTeam=null; champBonus=null; champT=0; TARGET=7; pendBanner=null; }   // drop any armed series banner too
 // ===== IN-GAME SELECT (breakaway-style canvas cycle-menu — replaces the DOM card menu) =====
 //   TITLE -> push BLAST -> SELECT (cycle the venue/mode on the canvas with the stick) -> push BLAST -> game.
 //   ?go / ?demo / ?cab2 boot straight in (DIRECT). ?jail unlocks the full venue list incl. the away-games.
@@ -3472,7 +3475,7 @@ function campLoseSeries(){ CUP.on=false; CUP.win=0; CUP.loss=0; resetSeries(); b
 function engineCycleMode(){ const order=SELJAIL?['off','standard','homecooked','hightable','castle']:['off','standard','castle'];   // EXHIBITION -> RAISE IT (-> jail series) -> CASTLE RULES
   const cur=TIMED?'castle':(CUP.on?CUP.variant:'off'), nx=order[(order.indexOf(cur)+1)%order.length];
   TIMED=(nx==='castle');
-  if(nx==='off'||nx==='castle'){ CUP.on=false; } else { CUP.on=true; CUP.variant=nx; }
+  if(nx==='off'||nx==='castle'){ CUP.on=false; DIFF=EXDIFF; } else { CUP.on=true; CUP.variant=nx; }
   SFX.modeblip(nx!=='off');   // ↕ mode toggle = a simple SYNTH INDICATOR bleep only (rising = a mode ON, falling = back to EXHIBITION). Deliberately does NOT touch the bed — the menu theme keeps playing uninterrupted (Joe 2026-07-08)
   if(typeof __syncMode==='function')__syncMode();   // keep the DOM mode chip in sync when toggled by C-key/stick
   msgT=0; msg2T=0; }   // RESET 1128 (Joe: "you can just take those big popups away"): no big mode banner on the title / SELECT -- it drew behind the ONE-TIMER logo; the mode reads in the small mode line (and the DOM chip)
@@ -3500,7 +3503,7 @@ function begin(){
   if(state==='title'){ if(CAMP) campBegin(); else if(DIRECT){ if(CUP.on&&!CAB2) applySeries(); startMatch(); } else goSelect(); } }   // CAMPAIGN climbs; cab/shell boots straight in; otherwise -> the in-game SELECT
 // shell hand-off (index.html): ?go auto-starts; ?diff=0..2 sets level; ?p2=1 = 2-player; ?demo=1 = CPU-vs-CPU attract.
 (function(){ try{ if(!DIRECT && !Q.has('noboot')){ state='boot'; bootT=0; bootSmash=false; try{Music.kick();}catch(_){} }   // fresh launch (no ?go/demo/cab2) plays the self-contained boot intro over the bed; cabs/?go boot straight in
-  if(TUNE)tuneHUD(); if(Q.get('p2'))twoP=true; var d=Q.get('diff'); if(d!=null&&d!=='')DIFF=Math.max(0,Math.min(2,+d|0));
+  if(TUNE)tuneHUD(); if(Q.get('p2'))twoP=true; var d=Q.get('diff'); if(d!=null&&d!=='')DIFF=EXDIFF=Math.max(0,Math.min(2,+d|0));
   // CAB BOOT (?go): set the table + knocker + puck directly so a cab can drop straight into a match without the menu.
   if(Q.has('go')||CAB2){ var kn=plainKey(Q.get('knocker')), tb=plainKey(Q.get('table')), pk=plainKey(Q.get('puck'));
     var KMAP={white:['knocker_white_34',true],bees:['knocker_yellow_34',false],queens:['knocker_purple_34',false],ice:['knocker_blue_34',true],turf:['knocker_green_34',true],red:['knocker_red_34',true],orange:['knocker_orange_34',true],royal:['knocker_royal_34',true],disco:['knocker_disco_34',true],discopink:['knocker_discopink_34',true],georgias:['knocker_georgias_34',true],georgiaspink:['knocker_georgiaspink_34',true]};
@@ -3620,7 +3623,7 @@ addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==
   if(e.key==='Escape' && (state==='win'||state==='champion')){ e.preventDefault(); if(CAB2){ if(UP2HOME) try{ parent.postMessage({ht:'menu'},'*'); }catch(_){} return; } backToMenu(); return; }   // 1211: 2-UP = the page's way home (a 2-UP frame must not open its own picker)
   if(e.key==='Escape' && HOMEURL && (REEL||state==='boot'||state==='splash'||state==='inter'||state==='board'||state==='title')){ e.preventDefault(); location.href=HOMEURL; return; }   // owner: ESC on the attract = back to the console
   if((e.key==='Escape'||e.key.toLowerCase()==='p') && (pausable() || !pauseEl.classList.contains('hidden'))){ e.preventDefault(); togglePause(); return; }   // PAUSE MENU (active match only, so 'win' rematch + title 2P toggle below are untouched)
-  if((state==='title')&&e.key.toLowerCase()==='p'){twoP=!twoP;return;}if(state==='select'&&e.key==='ArrowLeft'){selCycle(-1);return;}if(state==='select'&&e.key==='ArrowRight'){selCycle(1);return;}if(state==='config'&&e.key==='ArrowLeft'){cfgCycle(-1);return;}if(state==='config'&&e.key==='ArrowRight'){cfgCycle(1);return;}if(state==='config'&&e.key==='ArrowUp'){cfgRowMove(-1);return;}if(state==='config'&&e.key==='ArrowDown'){cfgRowMove(1);return;}if(state==='select'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){if(selPhase!=='venue')selBack();else if(!CAMP)engineCycleMode();return;}   /* 1122 Joe (master f0d9556): ↕ must cycle EXHIBITION → RAISE IT → CASTLE RULES on the table beat, as the chip says (was back-out only) */if(!CAMP&&(state==='title'||(state==='select'&&selPhase!=='puck'&&selPhase!=='knock'))&&e.key.toLowerCase()==='c'){engineCycleMode();return;}if((state==='title')&&e.key.toLowerCase()==='t'){setTable(TKEYS[(TKEYS.indexOf(tbl)+1)%TKEYS.length]);return;}if(e.key.toLowerCase()==='m'&&!((twoP||CAB2)&&(state==='play'||state==='faceoff'||state==='serve'))){MONO=!MONO;banner(MONO?'MONOCHROME':'COLOR',0.8);return;}if(e.key.toLowerCase()==='y'){const w=window.__toggleWays?window.__toggleWays():8;banner(w+'-WAY STICK',1.0);return;}if(state==='play'&&!DEMO&&near.sup>=1&&(e.key===' '||e.key.toLowerCase()==='f')){e.preventDefault();bigUp(near,PTEAM);return;}if(state==='play'&&twoP&&!CAB2&&far.sup>=1&&(e.key==='Enter'||e.key==='/')){e.preventDefault();bigUp(far,OTEAM);return;}if(REG&&e.key.toLowerCase()==='s'){try{LS.setItem('sideRink.'+tbl,JSON.stringify(RINK));}catch(_){}const j=JSON.stringify({nearY:+RINK.nearY.toFixed(3),farY:+RINK.farY.toFixed(3),nearHalf:+RINK.nearHalf.toFixed(3),farHalf:+RINK.farHalf.toFixed(3),cx:+RINK.cx.toFixed(3)});console.log('RINKPRESET '+tbl+':  '+j);banner('SAVED '+(TNAME[tbl]||tbl),1.2);return;}if(REG&&e.key.toLowerCase()==='r'){try{LS.removeItem('sideRink.'+tbl);}catch(_){}location.reload();return;}if(e.key>='1'&&e.key<='3'&&(state==='title'||state==='win'))DIFF=+e.key-1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}begin();}});
+  if((state==='title')&&e.key.toLowerCase()==='p'){twoP=!twoP;return;}if(state==='select'&&e.key==='ArrowLeft'){selCycle(-1);return;}if(state==='select'&&e.key==='ArrowRight'){selCycle(1);return;}if(state==='config'&&e.key==='ArrowLeft'){cfgCycle(-1);return;}if(state==='config'&&e.key==='ArrowRight'){cfgCycle(1);return;}if(state==='config'&&e.key==='ArrowUp'){cfgRowMove(-1);return;}if(state==='config'&&e.key==='ArrowDown'){cfgRowMove(1);return;}if(state==='select'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){if(selPhase!=='venue')selBack();else if(!CAMP)engineCycleMode();return;}   /* 1122 Joe (master f0d9556): ↕ must cycle EXHIBITION → RAISE IT → CASTLE RULES on the table beat, as the chip says (was back-out only) */if(!CAMP&&(state==='title'||(state==='select'&&selPhase!=='puck'&&selPhase!=='knock'))&&e.key.toLowerCase()==='c'){engineCycleMode();return;}if((state==='title')&&e.key.toLowerCase()==='t'){setTable(TKEYS[(TKEYS.indexOf(tbl)+1)%TKEYS.length]);return;}if(e.key.toLowerCase()==='m'&&!((twoP||CAB2)&&(state==='play'||state==='faceoff'||state==='serve'))){MONO=!MONO;banner(MONO?'MONOCHROME':'COLOR',0.8);return;}if(e.key.toLowerCase()==='y'){const w=window.__toggleWays?window.__toggleWays():8;banner(w+'-WAY STICK',1.0);return;}if(state==='play'&&!DEMO&&near.sup>=1&&(e.key===' '||e.key.toLowerCase()==='f')){e.preventDefault();bigUp(near,PTEAM);return;}if(state==='play'&&twoP&&!CAB2&&far.sup>=1&&(e.key==='Enter'||e.key==='/')){e.preventDefault();bigUp(far,OTEAM);return;}if(REG&&e.key.toLowerCase()==='s'){try{LS.setItem('sideRink.'+tbl,JSON.stringify(RINK));}catch(_){}const j=JSON.stringify({nearY:+RINK.nearY.toFixed(3),farY:+RINK.farY.toFixed(3),nearHalf:+RINK.nearHalf.toFixed(3),farHalf:+RINK.farHalf.toFixed(3),cx:+RINK.cx.toFixed(3)});console.log('RINKPRESET '+tbl+':  '+j);banner('SAVED '+(TNAME[tbl]||tbl),1.2);return;}if(REG&&e.key.toLowerCase()==='r'){try{LS.removeItem('sideRink.'+tbl);}catch(_){}location.reload();return;}if(e.key>='1'&&e.key<='3'&&(state==='title'||state==='win'))DIFF=EXDIFF=+e.key-1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}begin();}});
 addEventListener('keyup',e=>{if(e.key==='Shift')keyShift=false;keys[e.key]=false;});
 // ---- PAUSE MENU wiring (live control toggles; PAUSED freezes the sim, render keeps going, NOTHING resets) ----
 const pauseEl=document.getElementById('pause');
@@ -4286,7 +4289,7 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
   function cycleMode(){ const jail=Q.has('jail'); const order=jail?['off','standard','homecooked','hightable','castle']:['off','standard','castle'];   // HOME COOKED + THE HIGH TABLE series are jailbreak-only; CASTLE RULES (timed) selectable in every mode
     const cur=TIMED?'castle':(CUP.on?CUP.variant:'off'); const nx=order[(order.indexOf(cur)+1)%order.length];
     TIMED=(nx==='castle');
-    if(nx==='off'||nx==='castle'){ CUP.on=false; } else { CUP.on=true; CUP.variant=nx; } syncMode(); }
+    if(nx==='off'||nx==='castle'){ CUP.on=false; DIFF=EXDIFF; } else { CUP.on=true; CUP.variant=nx; } syncMode(); }
   window.__syncMode=syncMode; window.__cycleMode=cycleMode;
   if(modeEl){ modeEl.onclick=(e)=>{ e.stopPropagation(); cycleMode(); try{SFX.resume();Music.kick();SFX.cut();}catch(_){ } }; }
   syncMode();
