@@ -193,7 +193,7 @@
   body.tmode #tpad .tb .lb{font-size:0;text-shadow:none;width:calc(var(--btn,84px)*.92);height:calc(var(--btn,84px)*.23);bottom:-3px;background:center/contain no-repeat}
   body.tmode #tpad .trap .lb{background-image:url(sprites/tbtn/lbl_trap.png)} body.tmode #tpad .big .lb{background-image:url(sprites/tbtn/lbl_big.png)} body.tmode #tpad .blast .lb{background-image:url(sprites/tbtn/lbl_blast.png)}
   .tb .kc{display:none} body.dpad .tb .kc{display:block;position:absolute;left:47%;top:44%;transform:translate(-50%,-50%);font:900 calc(var(--btn,84px)*.30)/1 "Arial Black",Impact,Arial;color:rgba(10,6,16,.82);text-shadow:0 1px 0 rgba(255,255,255,.45)}
-  body.dpad #tzone,body.dpad #tpad .tb{pointer-events:none!important} body.dpad #tchip{display:none}   /* computer: the mouse is the hand on the stick, Z X C are the buttons */
+  body.dpad #tzone,body.dpad #tpad .tb{pointer-events:none!important} body.dpad #tchip{display:none} body.mlive,body.mlive canvas{cursor:grab} body.mlive.mgrab,body.mlive.mgrab canvas{cursor:grabbing}   /* computer: the mouse is the hand on the stick, Z X C are the buttons */
   #tzone::before{content:'';position:absolute;inset:0 -64px calc(-1*var(--btn,84px)*.28 - 14px)}   /* 1230: a thumb landing beside or under the stick still takes it */
   .tb::before{content:'';position:absolute;inset:-9px;border-radius:50%}
   body.tstick #tpad .col{gap:calc(var(--btn,84px)*0.34)}
@@ -292,7 +292,7 @@
     <div class="ctog" data-ctrl="mouse"><div class="box"><i></i></div><div class="txt"><div class="nm">MOUSE</div><div class="hk">move the mouse to steer · Z TRAP · X GET BIG · C BLAST</div></div></div>
     <div class="ctog" data-ctrl="keyboard"><div class="box"><i></i></div><div class="txt"><div class="nm">KEYBOARD</div><div class="hk">WASD / arrows to steer · Z TRAP · X GET BIG · C BLAST</div></div></div>
     <div class="ctog" data-ctrl="stick"><div class="box"><i></i></div><div class="txt"><div class="nm">STICK (F300 / pad)</div><div class="hk">left stick / d-pad · A TRAP · B GET BIG · RT BLAST</div></div></div>
-    <div class="ctog" id="pdesk"><div class="box"><i></i></div><div class="txt"><div class="nm">STICK VIEW</div><div class="hk">the mouse leans the stick · off = the mouse moves the knocker itself</div></div></div>
+    <div class="ctog" id="pdesk"><div class="box"><i></i></div><div class="txt"><div class="nm">STICK VIEW</div><div class="hk">hold the mouse button and drag to push the stick, let go to stop · off = the mouse moves the knocker itself</div></div></div>
     <div class="ctog" id="phand"><div class="box"><i></i></div><div class="txt"><div class="nm">FLOP THE HUD · BUTTONS ON THE RIGHT</div><div class="hk" id="phandhk">left-handed: TRAP · GET BIG · BLAST move to the right thumb, steer with the left</div></div></div>
     <div class="ctog appOnly" id="preset"><div class="box" style="background:#3a1420"><i></i></div><div class="txt"><div class="nm">RESET SAVED PROGRESS</div><div class="hk">tap twice · wipes campaign progress + settings on this machine · keeps the controller map and the filing cabinet (that wipe lives in the console's SETTINGS, behind an are-you-sure)</div></div></div>
     <div class="seclbl" style="margin-top:14px">SOUND — this visit only</div>
@@ -915,7 +915,7 @@ if(!CPUOLD&&!CPUPERS) CPUEASE.forEach((e,i)=>{ if(e.d) Object.assign(DIFFS[i],e.
 // EASIER WINS (1230 night, the DEFAULT; Joe: "frustratingly hard to get a win sometimes" -> played by bots, then "go live"): the same PRESS CPU, it just SEES the puck a
 //   few hundredths later at every level. Human proxy wins about 78 / 51-60 / 26-38 % (was 61-69 / 31-38 / 19-28). ?cpu=press = the CPU before this (tag ht-cpu-press-1230).
 const CPUPRESS=(!CPUOLD&&!CPUPERS&&Q.get('cpu')!=='eased')?(Q.get('cpu')==='press'?[{up:0.35,gam:0.05,shoot:0.16},{up:0.46,gam:0.06,shoot:0.18,react:0.055},{up:0.40,gam:0.07,shoot:0.16,react:0.087}]
-  :[{up:0.35,gam:0.05,shoot:0.16,react:0.085},{up:0.46,gam:0.06,shoot:0.18,react:0.08},{up:0.40,gam:0.07,shoot:0.16,react:0.097}]):null;
+  :[{up:0.35,gam:0.05,shoot:0.16,react:0.085},{up:0.46,gam:0.06,shoot:0.18,react:0.092},{up:0.40,gam:0.07,shoot:0.16,react:0.104}]):null;
 const CPUREACT=CPUEASE.map((e,i)=>(CPUOLD||CPUPERS)?0:((CPUPRESS&&CPUPRESS[i].react)||e.react||0)), cpuSeen=[];
 function cpuSee(r){ if(!(r>0)){ cpuSeen.length=0; return puck; }   // no lag: the puck itself (the old CPU, byte for byte)
   cpuSeen.push({t:clock,X:puck.X,Y:puck.Y,vX:puck.vX,vY:puck.vY,blT:puck.blT,blO:puck.blO});
@@ -1000,7 +1000,8 @@ function applyNetState(){ const m=_netState; if(!m)return;
   scoreN=m.sn;scoreF=m.sf;state=m.st;foT=m.fo;foDropped=m.fd;msg=m.mg;msgT=m.mt;flashT=m.flt;flashCol=m.flc;shake=m.sh;
   estT=m.es;est0=m.e0;estImg=m.ei;ZOOM=m.zm;MONO=m.mo;clock=m.ck; }
 // PHONE STICK feel (1230). k._tsvx/_tsvy = eased target velocity in STICK space (+x right, +y down).
-const TSOLD=Q.get('tsfeel')==='old', TSF={spd:2.8,slow:0.30,ease:30,stop:0.05,drive:22};   // spd = full push (rink widths/s) · slow = share of it at the edge of the dead zone · ease = ramp · stop = carry after a release (s)
+const TSOLD=Q.get('tsfeel')==='old', TSF={spd:2.744,slow:0.30,ease:30,brake:0.04,drive:22};   // spd = full push (rink widths/s) · slow = share of it at the edge of the dead zone · ease = ramp · brake = extra drag once the stick centres (fades with speed, so it can never pull the knocker back)
+function restAt(k,a,pos,v){ if(k[a]!=null&&(k.stagT>0||Math.abs(pos-k[a])>0.06)) k[a]=null; if(k[a]==null&&Math.abs(v)<0.05&&!(k.stagT>0)) k[a]=pos; return k[a]!=null?k[a]:pos-v*TSF.brake; }   // stick centred: brake, then hold the spot
 function tstickVel(k,dt){ const n=(TSOLD&&TSTICK.x&&TSTICK.y)?0.7071:1, sp=(TSOLD?1.6:TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag))*n, e=Math.min(1,dt*(TSOLD?12:TSF.ease));
   k._tsvx=(k._tsvx||0); k._tsvy=(k._tsvy||0);
   if(!TSOLD&&!TSTICK.x) k._tsvx=0; else k._tsvx+=(TSTICK.x*sp-k._tsvx)*e;
@@ -1087,6 +1088,13 @@ function faceoff(dir){puck.X=0.5;puck.Y=AR/2;puck.vX=0;puck.vY=0;puck.ot=0;puck.
     if(CAB2==='p1'){ p2in.tx=0.5; p2in.ty=AR-0.5; } }   // 2-UP MIRROR (HT-4014): the host's P2 target too
   near.TX=0.5; near.TY=0.5; near.X=0.5; near.Y=0.5; near.gvX=0; near.gvY=0; near._svx=0; near._svy=0; near._stickArm=false; if(typeof vcur!=='undefined'&&vcur){ const c=project(0.5,0.5/AR); vcur={x:c[0],y:c[1]}; } }   // a captured mouse re-centres with the knocker (MOUSE B 1121: TY 0.5 is rink-Y; project() wants 0.5/AR -- it used to park the hidden hand on the CENTRE LINE after every faceoff)   // SFX now fire across the lead-in (whistle) + release (drop), not all at once. _stickArm=false: a controller HELD across the drop must return to neutral once before it can steer again (else it zips the knocker to a corner at the whistle — Joe 2026-07-11)
 
+// THE CPU ON THE SAME STICK (Joe 1231: "dont leave the cpu with extra speed, have its controls so to speak mimic the players"): it still picks where to go,
+//   but its hand has YOUR limits: the stick's top speed (TSF.spd) and the stick's take-off (TSF.drive). It used to peak at 5-9 widths/s against your 2.7.
+//   TURBO runs the whole table's clock faster, so both of you scale from this same baseline. Not on ?cpu=hard / eased / press (kept as they were).
+const CPUMOTOR=!!CPUPRESS&&Q.get('cpu')!=='press';
+function cpuMove(cX,cY,spd,dt){ if(!CPUMOTOR){ moveKnocker(far,cX,cY,spd,dt); return; }
+  const wx=(cX-far.X)*spd, wy=(cY-far.Y)*spd, w=Math.hypot(wx,wy), q=w>TSF.spd?TSF.spd/w:1, e=Math.min(1,TSF.drive*dt);
+  far.mvX=(far.mvX||0)+(wx*q-(far.mvX||0))*e; far.mvY=(far.mvY||0)+(wy*q-(far.mvY||0))*e; moveKnocker(far,far.X+far.mvX*dt,far.Y+far.mvY*dt,1/dt,dt); }
 function moveKnocker(k,tX,tY,maxStep,dt){
   const ox=k.X,oy=k.Y, ks=Math.min(1,(maxStep)*dt*(k.stagT>0?BLASTX.stagCtl:1));   // knocked back = briefly sluggish
   k.X+=(tX-k.X)*ks; k.Y+=(tY-k.Y)*ks;
@@ -1372,10 +1380,10 @@ function step(dt){
     if(foHold && ((msgT<=0 && msg2T<=0) || (foHoldT+=dt)>2.0)){ foHold=false; foHoldT=0; }   // HT-4021: the goal call has faded -> GET READY may start
     if(!(ready && estT>0.5) && !foHold) foT-=dt;
     const p2h = twoP;                                                     // 2P MIRROR: a HUMAN P2 homes exactly like P1 -- single-screen AND the 2-UP host (HT-4014)
-    if(ready){ moveKnocker(far,0.5,p2h?AR-0.30:AR-0.24,6,dt);             // CPU waits at home through GET READY...
+    if(ready){ if(p2h) moveKnocker(far,0.5,AR-0.30,6,dt); else cpuMove(0.5,AR-0.24,6,dt);             // CPU waits at home through GET READY...
       if(!foWhistled && foT<FOT-0.25){ foWhistled=true; SFX.drop(); } }   // ...a whistle/countdown cue opens the beat (the team horn lands on THE RELEASE below, not stacked here)
     else if(p2h) moveKnocker(far,0.5,AR-0.30,6,dt);
-    else moveKnocker(far,0.5,AR*0.5+0.16,DIFFS[DIFF].spd*0.9,dt);         // THE CONTEST: CPU rushes the centre drop (its one centre-rush)
+    else cpuMove(0.5,AR*0.5+0.16,DIFFS[DIFF].spd*0.9,dt);         // THE CONTEST: CPU rushes the centre drop (its one centre-rush)
     if(!foDropped && foT<=FO_DROP){ foDropped=true;                       // THE RELEASE — the build squashes into the chosen puck
       flashT=Math.max(flashT,0.26); flashCol=PUCKCOL; shake=Math.max(shake,13); if(!DEMO)SFX.faceoff(PTEAM); else SFX.drop();   // the home team's faceoff horn lands ON the drop (no double countdown)
       puck.X=0.5; puck.Y=AR/2; puck.hitT=1; puck.hnx=0; puck.hny=1;       // the puck materialises with a vertical squash-spring
@@ -1395,7 +1403,7 @@ function step(dt){
   // the middle, the way a defender decoys then recovers to cover. Gentle, so you can still hold
   // off-centre to bait; it switches OFF the instant the puck crosses to your half, so live defence
   // keeps full, accurate control. This also bends the lateral sweep into a slight return arc.
-  if(puck.Y>AR*0.5 && !(TSTICK.on&&TMODE&&TSTICK.x&&!TSOLD)){ near.TX += (0.5-near.TX)*Math.min(0.5,2.0*dt); }   // 1230: never against a phone stick you are pushing sideways
+  if(puck.Y>AR*0.5 && !(TSTICK.on&&TMODE&&!TSOLD)){ near.TX += (0.5-near.TX)*Math.min(0.5,2.0*dt); }   // 1231 (Joe: "it should make the knocker stay put and not zip back"): never on the stick, pushed or centred
   // KEYBOARD STEERING (Joe 2026-06-22) — WASD drives the player knocker as a velocity nudge to its target (the
   //   glide spring still carries it); arrows join in 1-player (P2 owns the arrows in 2-up). Up = forward (smaller
   //   TY), matching the mouse. Gated by CTRL.keyboard so a stick/mouse cab isn't fighting stray key presses.
@@ -1416,8 +1424,13 @@ function step(dt){
     if(!TSOLD){   // DIRECT DRIVE (Joe 1230: "the stick response isnt exactly as good as I would like it"): the target used to creep ahead and the glide spring chased it
       //   (soft start on every push). Now the lead is whatever makes the spring reach the pushed speed at once; same spring, same physics, no teleport.
       const sp=TSF.spd*(TSF.slow+(1-TSF.slow)*TSTICK.mag), ld=(v,g)=>(v*GLIDE.damp+(v-g)*TSF.drive)/GLIDE.accel;
-      if(TSTICK.x) near.TX=Math.max(0,Math.min(1,near.X+ld(TSTICK.x*sp,near.gvX||0))); else if(near._tsx) near.TX=near.X+(near.gvX||0)*TSF.stop;
-      if(!(near.lungeT>0)){ if(TSTICK.y) near.TY=Math.max(KR,Math.min(1.0,near.Y+ld(-TSTICK.y*sp,near.gvY||0))); else if(near._tsy) near.TY=near.Y+(near.gvY||0)*TSF.stop; } }
+      //   1231 STAY PUT: a centred stick keeps the target ON the knocker while it glides to a stop, then anchors it at that spot (restAt): the air sways it, never
+      //   carries it off. A hit that shoves it re-anchors where it lands. The one trip home left is
+      //   the end of a BLAST lunge (_home), back to where you were standing.
+      const kd=(a,b,c)=>!!(keys[a]||keys[b]||keys[c]), kbX_=kd('a','A','ArrowLeft')||kd('d','D','ArrowRight'), kbY_=kd('w','W','ArrowUp')||kd('s','S','ArrowDown');
+      if(near.lungeT>0) near._home=true; else if(near._home&&(TSTICK.y||kbY_||Math.abs(near.Y-near.TY)<0.02)) near._home=false;
+      if(TSTICK.x) near.TX=Math.max(0,Math.min(1,near.X+ld(TSTICK.x*sp,near.gvX||0))); else if(!kbX_) near.TX=restAt(near,'_ax',near.X,near.gvX||0); if(TSTICK.x||kbX_) near._ax=null;
+      if(!(near.lungeT>0)){ if(TSTICK.y) near.TY=Math.max(KR,Math.min(1.0,near.Y+ld(-TSTICK.y*sp,near.gvY||0))); else if(!kbY_&&!near._home) near.TY=Math.max(KR,Math.min(1.0,restAt(near,'_ay',near.Y,near.gvY||0))); } if(TSTICK.y||kbY_||near._home) near._ay=null; }
     near._tsx=TSTICK.x; near._tsy=TSTICK.y;
     if(TSOLD&&(Math.abs(near._tsvx)>1e-4||Math.abs(near._tsvy)>1e-4)){
       near.TX=Math.max(0,Math.min(1,near.TX+near._tsvx*dt)); if(!(near.lungeT>0)) near.TY=Math.max(KR,Math.min(1.0,near.TY-near._tsvy*dt)); } }
@@ -1550,7 +1563,7 @@ function step(dt){
     if(!CPUV) moveKnocker(far, cX, cY, spd, dt);
     else { far.TX=cX;
       if(far.lungeT>0) farLungeMove(dt);                        // the CPU's BLAST = the same lunge P2 gets
-      else { const oy=far.Y; moveKnocker(far, cX, cY, spd, dt);
+      else { const oy=far.Y; cpuMove(cX, cY, spd, dt);
         if(oy<HALF){ far.Y=Math.min(far.Y, oy+BLAST.retract*dt); far.vY=Math.min(far.vY, BLAST.retractVCap); } } }   // back from a lunge: ease home, capped own-goal-ward velocity (mirror of the near retract)
     if(far.sup>=1 && settle<=0 && margin<=0 && pS.Y>AR*0.6 && Math.random()<(CPUV?CPUBLAST[DIFF].bigIdle:0.04)) bigUp(far,OTEAM);
     if(CPUV && near.windT>0 && !near._readRolled){ near._readRolled=true; if(far.sup>=1 && Math.random()<CPUBLAST[DIFF].bigRead) bigUp(far,OTEAM); }   // reads YOUR wind-up   // CPU only unleashes GET BIG when NOT ahead and not in grace
@@ -1673,7 +1686,7 @@ function step(dt){
   if(AIR.on){
     const sp0=Math.hypot(puck.vX,puck.vY), rw=Math.max(0,1-sp0/0.5);
     if(rw>0){ const a=airAt(puck.X,puck.Y,clock); puck.vX+=a[0]*rw*dt; puck.vY+=a[1]*rw*dt; }
-    const an=airAt(near.X,near.Y,clock); near.X=Math.max(KR,Math.min(1-KR,near.X+an[0]*0.4*dt)); near.Y=Math.max(KR,Math.min(Math.max(near.Y,REACH.peak),near.Y+an[1]*0.4*dt));   // air drift never carries a mallet PAST its own reach (it used to nudge a retracting mallet back over the line)
+    const an=airAt(near.X,near.Y,clock), su=nearSupport(near.X,near.Y), th=(0.6+0.4*su)/(3-2*su), ax=near._ax!=null?th:1, ay=near._ay!=null?th:1; near.X=Math.max(KR,Math.min(1-KR,near.X+an[0]*0.4*ax*dt)); near.Y=Math.max(KR,Math.min(Math.max(near.Y,REACH.peak),near.Y+an[1]*0.4*ay*dt));   /* 1231: at rest on the stick, thin air pushes less too (the hold is that much weaker out there: it used to creep) */   // air drift never carries a mallet PAST its own reach (it used to nudge a retracting mallet back over the line)
     const af=airAt(far.X ,far.Y ,clock); far.X =Math.max(KR,Math.min(1-KR,far.X +af[0]*0.4*dt)); far.Y =Math.max(Math.min(far.Y,AR-REACH.peak),Math.min(AR-KR,far.Y +af[1]*0.4*dt));
   }
   // SUBSTEP the puck so a fast shot can't tunnel
@@ -2195,6 +2208,8 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); if(_L3<2) ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; if(_L3) ctx.textAlign='right'; ctx.fillText((selIdx+1)+' / '+SELLIST.length,_L3?VW*0.97:VW/2,VH*_Y(0.72,0.955)); ctx.textAlign='center';
   if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
+  if(selPhase==='venue'&&!CAMP&&state==='select'){ const on=CUP.on||TIMED, m=TIMED?'CASTLE RULES':CUP.on?RAISE[CUP.variant].name:'EXHIBITION';   // MODE LINE (Joe 1231: "I had a hard time seeing that swipe up controls mode change"): steady, at the bottom of the screen, says what you are on
+    ctx.fillStyle=on?'#ffe23a':'#eaf6ff'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=12; fitFont((TOUCHUI?'↕ SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,800,VH*0.036,VW*0.72); ctx.fillText((TOUCHUI?'↕ SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,VW/2,VH*0.965); }
   ctx.restore(); }
 // PUCK beat (second half of the cold-open SELECT): pick the puck the DROP squashes into. Big spinning PuckArt
 //   preview, cycled ◄►; stick ↕ / Up-Down backs out to the TABLE beat. Lives on the same carpet as drawSelect.
@@ -3578,7 +3593,7 @@ cv.addEventListener('mouseup',()=>dragC=-1); addEventListener('mouseup',()=>{mou
 //   Mouse builds only (not phone, not the 2-UP client, not a stick cab); ?nolock opts out.
 const PLOCK=!Q.has('nolock') && !!(cv.requestPointerLock);
 let vcur=null;
-function lockable(){ return PLOCK && CTRL.mouse && (!TMODE||DPAD) && CAB2!=='p2' && (state==='play'||state==='faceoff'||state==='serve'||state==='goal') && !PAUSED; }
+function lockable(){ return PLOCK && CTRL.mouse && !TMODE && CAB2!=='p2' && (state==='play'||state==='faceoff'||state==='serve'||state==='goal') && !PAUSED; }
 function grabMouse(){ if(lockable() && document.pointerLockElement!==cv){ try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(_){} } }
 cv.addEventListener('mousemove',e=>{if(REG){if(e.buttons)regMove((e.clientX-TBAR),e.clientY);return;}
   if(DPAD) return;   // the mouse leans the stick (tpad block), never the knocker
@@ -3778,14 +3793,20 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
     sdir(dx,dy); if((TSOLD?(TSTICK.x!==ox||TSTICK.y!==oy):!(ox||oy))&&(TSTICK.x||TSTICK.y)) try{navigator.vibrate&&navigator.vibrate(6);}catch(_){} });
   const sUp=e=>{ if(e.pointerId!==sid)return; sEnd(); };
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>zone.addEventListener(ev,sUp));
-  // MOUSE ON THE STICK: hand movement leans it like a thumb does (same 8 ways, dead zone, push depth, trailing centre). A mouse has no spring to feel, so
-  //   when the hand stops the stick holds a beat, then springs home by itself.
-  const MS={R:55,hold:190,home:70}; let mx=0,my=0,mt=0;
-  addEventListener('mousemove',e=>{ if(!DPAD||PAUSED||!pausable()){ mx=my=0; return; } const g=GLIDE.sens||1; mx+=(e.movementX||0)*g; my+=(e.movementY||0)*g;
-    const d=Math.hypot(mx,my); if(d>MS.R){ mx*=MS.R/d; my*=MS.R/d; } if(e.movementX||e.movementY) mt=performance.now(); sdir(mx*THROW/MS.R,my*THROW/MS.R); });
-  function mouseStickTick(){ if(sid!==null) return; if(PAUSED||!pausable()){ if(mx||my||TSTICK.x||TSTICK.y){ mx=my=0; sEnd(); } return; }
-    if((mx||my)&&performance.now()-mt>MS.hold){ const q=Math.max(0,1-(performance.now()-mt-MS.hold)/MS.home); if(q<=0){ mx=my=0; sEnd(); } else sdir(mx*q*THROW/MS.R,my*q*THROW/MS.R); } }
-  addEventListener('keydown',e=>{ if(DPAD&&!e.repeat&&e.key!=='Escape'&&e.key.toLowerCase()!=='p') setTimeout(grabMouse,0); });   // any play key captures the mouse too (a click does nothing else now)
+  // MOUSE ON THE STICK (Joe 1231: "the pointer control probably needs to come back and on release to let the stick center"): press and hold anywhere
+  //   (the table or the drawn stick) = the hand takes the stick there, drag leans it, letting go centres it. Pointer visible, never captured. (Was: every mouse move leaned
+  //   it and a timer sprang it home; nobody could feel when.)
+  const MS={R:55}; let mid=null, mo=[0,0];
+  const mEnd=()=>{ if(mid===null) return; mid=null; document.body.classList.remove('mgrab'); sEnd(); };
+  const onBtn=e=>[bT,bB,bX,bP].some(b=>{ const r=b.getBoundingClientRect(); return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom; });   // the drawn buttons are Z X C, not the stick
+  addEventListener('pointerdown',e=>{ if(!DPAD||e.pointerType!=='mouse'||e.button!==0||PAUSED||!pausable()||onBtn(e)) return; mid=e.pointerId; mo=[e.clientX,e.clientY];
+    try{e.target.setPointerCapture(mid);}catch(_){} document.body.classList.add('mgrab'); });
+  addEventListener('pointermove',e=>{ if(e.pointerId!==mid) return; let dx=e.clientX-mo[0], dy=e.clientY-mo[1]; const d=Math.hypot(dx,dy);
+    if(d>MS.R){ const q=1-MS.R/d; mo[0]+=dx*q; mo[1]+=dy*q; dx=e.clientX-mo[0]; dy=e.clientY-mo[1]; } sdir(dx*THROW/MS.R,dy*THROW/MS.R); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>addEventListener(ev,e=>{ if(e.pointerId===mid) mEnd(); }));
+  addEventListener('blur',mEnd);
+  function mouseStickTick(){ document.body.classList.toggle('mlive',DPAD&&!PAUSED&&pausable());   // the plain hand pointer shows only over a live match
+    if(mid!==null&&(!DPAD||PAUSED||!pausable())) mEnd(); }
   function deskTick(){ if(!DPAD) return; mouseStickTick(); [[bT,'z','Z'],[bB,'x','X'],[bX,'c','C']].forEach(q=>q[0].classList.toggle('down',!!(keys[q[1]]||keys[q[2]]))); }   // the panel buttons dip with Z X C
   addEventListener('blur',sEnd); document.addEventListener('visibilitychange',()=>{ if(document.hidden) sEnd(); });   // a call / app switch mid-push never leaves it running
   function drawStick(){
@@ -3813,7 +3834,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   { const pd=document.getElementById('pdesk'); if(pd) pd.addEventListener('click',()=>{ DESKPAD=!DESKPAD; try{ LS.setItem('htDeskPad',DESKPAD?'stick':'mouse'); }catch(_){} tpadLayout(); syncPauseToggles(); }); }
   { const ph=document.getElementById('phand'); if(ph) ph.addEventListener('click',()=>{ setPadHand(PADHAND==='R'?'L':'R'); banner(PADHAND==='R'?'BUTTONS RIGHT':'BUTTONS LEFT',0.7); }); }
   chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); try{ LS.setItem('htPadMode',TSTICK.on?'stick':'finger'); }catch(_){} });   // 1230: only YOUR tap is saved (every boot used to save the default, which would have pinned old devices to finger mode)
-  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
+  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,blasts:near.nBl||0,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
     prime:()=>{ near.sup=1; near.blastCD=0; near.bm=1; }, blasts:()=>near.nBl||0, meters:()=>({nbm:near.bm,fbm:far.bm,nsup:near.sup,fsup:far.sup,nbig:near.big,fbig:far.big,state,fill:BLASTM.fill}),
     p2:()=>({fX:far.X,fY:far.Y,nX:near.X,nY:near.Y,pX:puck.X,pY:puck.Y,sn:scoreN,sf:scoreF,state,held:puckHeld,fbig:far.big,fsup:far.sup,flunge:far.lungeT||0,fcd:far.blastCD||0,fbm:far.bm,fwind:far.windT||0,fstr:far.strT||0,cw:CUP.win,cl:CUP.loss,con:CUP.on,champ:champTeam,champHead:champHeadQA,target:TARGET,timed:TIMED,mirror:MIRROR2,cab2:CAB2,link:linkSeen}),
     primeFar:()=>{ far.sup=1; far.blastCD=0; far.bm=1; }, puckToFar:(dx,dy,vx,vy)=>{ puck.X=far.X+dx; puck.Y=far.Y+dy; puck.vX=vx||0; puck.vY=vy||0; },
