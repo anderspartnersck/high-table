@@ -1310,7 +1310,7 @@ function railCarom(spd){ if(spd>0.3){ puck.carom=1; puck.caromT=clock; } }
 function stagger(k,Nx,Ny,inSpd){ k.stagT=BLASTX.stag; const g=BLASTX.kb*Math.min(1.4,Math.max(0.5,inSpd/(MAXV*BLASTX.v))); k.kbX=-Nx*g; k.kbY=-Ny*g; k.hitT=1;
   shake=Math.max(shake,10); try{SFX.wall(0.5);}catch(e){} banner2('KNOCKED BACK',0.7); }
 function staggerMove(dt){ for(const k of [near,far]) if(k.stagT>0){ const f=k.stagT/BLASTX.stag; k.X+=k.kbX*f*dt; k.Y+=k.kbY*f*dt; k.X=Math.max(KR,Math.min(1-KR,k.X));
-  if(k===near) k.Y=Math.max(KR,Math.min(Math.max(REACH.peak,k.Y),k.Y)); else k.Y=Math.min(AR-KR,Math.max(Math.min(AR-REACH.peak,k.Y),k.Y)); } }
+  if(k===near) k.Y=Math.max(KR,Math.min(REACH.peak,k.Y)); else k.Y=Math.min(AR-KR,Math.max(AR-REACH.peak,k.Y)); } }
 // the CPU picks a side of your mouth to aim its blast at (open side on a read, else a guess) -- the pull stays BLASTX.assist
 function cpuAimBlast(){ const open=(near.X<0.5?1:-1); far.blAim=0.5+(Math.random()<CPUSOUL[DIFF].read?open:(Math.random()<0.5?1:-1))*GOAL*0.6; }
 // FAR-CPU CLEAR PLANNER (Joe 2026-06-19): once the CPU chooses to engage a slow/settled puck, decide HOW
@@ -1390,7 +1390,7 @@ function step(dt){
       flashT=Math.max(flashT,0.26); flashCol=PUCKCOL; shake=Math.max(shake,13); if(!DEMO)SFX.faceoff(PTEAM); else SFX.drop();   // the home team's faceoff horn lands ON the drop (no double countdown)
       puck.X=0.5; puck.Y=AR/2; puck.hitT=1; puck.hnx=0; puck.hny=1;       // the puck materialises with a vertical squash-spring
       ghost('bees',0.5,AR*0.5,1.0,true); ghost('queens',0.5,AR*0.5,1.0,true); }
-    if(foT<=0){ state='play'; puck.X=0.5; puck.Y=AR/2; puck.vX=(Math.random()-0.5)*0.18; puck.vY=(Math.random()-0.5)*0.18;   // NEUTRAL drop — no coin-flip serve; won by whoever reaches it
+    if(foT<=0){ state='play'; near._ax=near._ay=null; puck.X=0.5; puck.Y=AR/2; puck.vX=(Math.random()-0.5)*0.18; puck.vY=(Math.random()-0.5)*0.18;   // NEUTRAL drop — no coin-flip serve; won by whoever reaches it
       if(graceOnServe){ settle=1.4; graceOnServe=false; } }
     return; }
   if(state!=='play')return;
@@ -3836,7 +3836,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   { const pd=document.getElementById('pdesk'); if(pd) pd.addEventListener('click',()=>{ DESKPAD=!DESKPAD; try{ LS.setItem('htDeskPad',DESKPAD?'stick':'mouse'); }catch(_){} tpadLayout(); syncPauseToggles(); }); }
   { const ph=document.getElementById('phand'); if(ph) ph.addEventListener('click',()=>{ setPadHand(PADHAND==='R'?'L':'R'); banner(PADHAND==='R'?'BUTTONS RIGHT':'BUTTONS LEFT',0.7); }); }
   chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); try{ LS.setItem('htPadMode',TSTICK.on?'stick':'finger'); }catch(_){} });   // 1230: only YOUR tap is saved (every boot used to save the default, which would have pinned old devices to finger mode)
-  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,blasts:near.nBl||0,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
+  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,blasts:near.nBl||0,stag:near.stagT||0,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
     prime:()=>{ near.sup=1; near.blastCD=0; near.bm=1; }, blasts:()=>near.nBl||0, meters:()=>({nbm:near.bm,fbm:far.bm,nsup:near.sup,fsup:far.sup,nbig:near.big,fbig:far.big,state,fill:BLASTM.fill}),
     p2:()=>({fX:far.X,fY:far.Y,nX:near.X,nY:near.Y,pX:puck.X,pY:puck.Y,sn:scoreN,sf:scoreF,state,held:puckHeld,fbig:far.big,fsup:far.sup,flunge:far.lungeT||0,fcd:far.blastCD||0,fbm:far.bm,fwind:far.windT||0,fstr:far.strT||0,cw:CUP.win,cl:CUP.loss,con:CUP.on,champ:champTeam,champHead:champHeadQA,target:TARGET,timed:TIMED,mirror:MIRROR2,cab2:CAB2,link:linkSeen}),
     primeFar:()=>{ far.sup=1; far.blastCD=0; far.bm=1; }, puckToFar:(dx,dy,vx,vy)=>{ puck.X=far.X+dx; puck.Y=far.Y+dy; puck.vX=vx||0; puck.vY=vy||0; },
