@@ -343,17 +343,17 @@ const CABON=SHELL || (LS.mode==='persist' && !!window.HTCabinet);
 let TMODE=false, _tpadIR=0, TROT=false;   // TROT: the TURN YOUR PHONE card is up (portrait phone) -- the boot ident waits behind it
 let PADHAND='L'; try{ if(LS.getItem('htPadHand')==='R') PADHAND='R'; }catch(_){} { const h=(new URLSearchParams(location.search).get('hand')||'').toLowerCase(); if(h==='right'||h==='r') PADHAND='R'; else if(h==='left'||h==='l') PADHAND='L'; }   // PHONE PAD buttons side (pause menu flop)   // PHONE PAD: touch device held landscape (see tpadLayout)
 const TSTICK={on:false,x:0,y:0,mag:0};   // PHONE THUMBSTICK: on = stick layout; x,y = snapped 8-way direction (-1..1, y<0 = pushed up)
-const TBL={nachos:'table_nachos_side',bees:'table_bees_side',queens:'table_queens_side',throne:'table_throne_side',bee:'table_bee_side',killscreen:'table_killscreen_side'};
+const TBL={nachos:'table_nachos_side',bees:'table_bees_side',queens:'table_queens_side',throne:'table_throne_side',bee:'table_bee_side',killscreen:'table_killscreen_side',georgias:'table_georgias_side'};
 const plainKey=(k)=>(typeof k==='string'&&k!==''&&!(k in Object.prototype))?k:null;   // HARDEN 1130: ?table=hasOwnProperty / toString / __proto__ used to look up Object.prototype (a.filter crash, NaN puck)
 let tbl=plainKey(Q.get('table'))||'bee';
 function venueOf(t){return (t==='bees')?'bees':(t==='queens'||t==='throne')?'queens':null;}
 let VENUE=venueOf(tbl);
 // The roster, in build order. The RIVALRY table plays from BOTH ends as two games:
 // BEE AFRAID (bee end, table_bee_side) + QUEENS RANSOM (queens end, table_queens_side).
-const TKEYS=['bee','queens','bees','throne','nachos','killscreen'];
-const TNAME={bee:'RIVALRY · BEES',queens:'RIVALRY · QUEENS',bees:'THE HONEY HOLE',throne:'THE THRONE ROOM',nachos:'THE HIGH TABLE',killscreen:'CASTLE KILLSCREEN'};
+const TKEYS=['bee','queens','bees','throne','nachos','killscreen','georgias'];
+const TNAME={bee:'RIVALRY · BEES',queens:'RIVALRY · QUEENS',bees:'THE HONEY HOLE',throne:'THE THRONE ROOM',nachos:'THE HIGH TABLE',killscreen:'CASTLE KILLSCREEN',georgias:"GEORGIA'S"};
 // goal celebration per table: 'home' = home-team horn / away groan · 'both' = both teams horn (the RIVALRY ends) · 'none' = NO sirens, just intensity (PENALTY BOX NACHOS)
-const CELEB={bee:'both',queens:'both',bees:'home',throne:'home',nachos:'none'};
+const CELEB={bee:'both',queens:'both',bees:'home',throne:'home',nachos:'none',georgias:'none'};
 // VENUE ESTABLISHING SHOTS (Joe 2026-06-19): a real arena/storefront exterior opens each match, switched by
 //   the table. The rivalry ends get the big arenas (BEE AFRAID → Brady Garden, QUEENS RANSOM → the Queens
 //   arena); the bar venues carry several graded variants and pick one at RANDOM per match (alternate/randomise).
@@ -363,7 +363,8 @@ const VENUE_EST={
   bee:['venue_arena_bees'], queens:['venue_arena_queens'],
   bees:['honeyhole_slip_color','honeyhole_sweep_color','honeyhole_gameday_color','honeyhole_divebar_color'],   // Joe 28 Nov 9:05 PM: rotate buttoned-up / winter (slip) / other approved GPT art
   throne:['throne_color','throne_buttoned_color','throne_table_color'],
-  nachos:['penaltybox_color','penaltybox_sign_nachos','penaltybox_sign_onetimer','penaltybox_fans','penaltybox_sign_cheese'] };   // PENALTY BOX gets the neon signage + fan-table imagery mixed into its venue establishing (Joe 2026-06-23, no story text)
+  nachos:['penaltybox_color','penaltybox_sign_nachos','penaltybox_sign_onetimer','penaltybox_fans','penaltybox_sign_cheese'],
+  georgias:['georgias_street_color','georgias_snow_color'] };   // PENALTY BOX gets the neon signage + fan-table imagery mixed into its venue establishing (Joe 2026-06-23, no story text)
 Object.values(VENUE_EST).forEach(a=>a.forEach(k=>load(k,'sprites/'+k+'.png')));   // preload establishing stills (cached; local build)
 // the green twin-panel SCOREBOARD baked into the side renders (cx = split between panels, pw = one panel
 // width, y/h = top/height — all fractions of the bg image). _def is a sane center-top fallback; tune per table.
@@ -372,6 +373,7 @@ Object.values(VENUE_EST).forEach(a=>a.forEach(k=>load(k,'sprites/'+k+'.png'))); 
 // L/R = the LEFT / RIGHT digit-window CENTRES, cy = their vertical centre, h = window height — all fractions of the bg
 // image, detected off the real art 2026-06-27 (scipy blob scan, eyeball-verified). scr = the lit screen colour.
 const SCOREBOARD={
+  georgias:{L:0.4326,R:0.5677,cy:0.2197,h:0.0594,scr:'green'},   // measured off the green windows, 30 Dec 2026
   bee:   {L:0.447,R:0.574,cy:0.091,h:0.076,scr:'green'},
   queens:{L:0.455,R:0.569,cy:0.118,h:0.072,scr:'green'},
   throne:{L:0.444,R:0.565,cy:0.066,h:0.066,scr:'green'},
@@ -381,7 +383,7 @@ const SCOREBOARD={
 // P2 (MIRROR2 / 2-UP client) renders the _side2 art, whose baked windows can sit differently from _side1.
 // Override ONLY where they differ materially (throne_side2 panels are ~0.03 lower); killscreen/nachos _side2
 // are within tolerance so they reuse the _side1 coords. Measured off table_*_side2.png 2026-09-01.
-const SCOREBOARD2={ throne:{L:0.438,R:0.559,cy:0.098,h:0.062,scr:'green'},
+const SCOREBOARD2={ georgias:{L:0.4347,R:0.5659,cy:0.2431,h:0.0594,scr:'green'}, throne:{L:0.438,R:0.559,cy:0.098,h:0.062,scr:'green'},
   nachos:{L:0.430,R:0.569,cy:0.197,h:0.056,scr:'green'}, killscreen:{L:0.424,R:0.576,cy:0.190,h:0.062,scr:'green'} };   // 0925 re-renders: _side2 measured separately 2026-10-07
 
 const IMG={};
@@ -505,7 +507,7 @@ const SFX=(()=>{ const lib={},names=['slap','bomb','wave_off','bees_goal','queen
 //   player's team — so the Honey Hole leans BEES + the Throne Room leans QUEENS regardless of who's playing).
 //   A long melodic cue (game-start) sets menuCueDuck → ALL beds duck to 0 under it then swell back. 2-UP: HOST only.
 const BEDFOR={ bee:'bees', bees:'bees', nachos:'bees',      // per-TABLE gameplay bed (the venue's house), tunable
-               queens:'queens', throne:'queens', killscreen:'bees' };       // Honey Hole=bees · Throne Room=queens (Joe 2026-07-08)
+               queens:'queens', throne:'queens', killscreen:'bees', georgias:'queens' };       // Honey Hole=bees · Throne Room=queens (Joe 2026-07-08)
 let MUSV=1;   // UI-AUDIT 1110: music volume from the pause menu (this visit only)
 // quietPlay (from master a98d7f0, the piece the 1128 phone fix's bed re-arm stands on): play() returns a promise; a blocked start
 //   rejects it, so the bed re-arms and the next gesture's kick() tries again. Returns true if play() was issued (promise on el._pp).
@@ -633,12 +635,13 @@ const RINKPRESET={
   throne: {...DEFRINK},   // THE THRONE ROOM    — TODO measure (build pass 2)
   nachos: {...DEFRINK},   // PENALTY BOX NACHOS — TODO measure (build pass 3, the weird one)
   killscreen: {...DEFRINK},   // CASTLE KILLSCREEN bonus — homography (killscreen_side_1) does the real work; linear fallback only
+  georgias: {...DEFRINK},   // GEORGIA'S — homography (georgias_side_1) does the real work
 };
 function presetFor(name){ return RINKPRESET[name]||DEFRINK; }
 const RINK={...presetFor(tbl)};
 // HOMOGRAPHY (per-rink, lib/rink-geo.js) — opt-in via ?homo=1; auto-falls-back to the linear trapezoid.
 var HOMO = !Q.has('nohomo') && !!(window.RinkGeo);   // homography DEFAULT-ON (Joe's traced rinks); ?nohomo = old linear trapezoid
-var HMAP = {bee:'rivalry_bee',queens:'rivalry_queens',bees:'honey_side_1',throne:'throne_side_1',nachos:'nachos_side_1',killscreen:'killscreen_side_1'};
+var HMAP = {bee:'rivalry_bee',queens:'rivalry_queens',bees:'honey_side_1',throne:'throne_side_1',nachos:'nachos_side_1',killscreen:'killscreen_side_1',georgias:'georgias_side_1'};
 // P2 (MIRROR2) renders the OPPOSITE end. When a table has a real _side_2 render (killscreen/nachos/throne), use
 //   its OWN art + traced geometry instead of mirroring the _side_1 art; else fall back to the _side_1 mirror.
 function side2Key(name){ var k=HMAP[name]||''; var k2=k.replace(/_side_1$/,'_side_2'); return (k2!==k && window.RinkGeo&&window.RinkGeo.SIDE_PRESETS&&window.RinkGeo.SIDE_PRESETS[k2])?k2:null; }   // k2===k (rivalry_bee/_queens: no _side_1 suffix) is NOT a far-end preset -- it used to request a nonexistent table_bee_side2.png on P2's screen
@@ -818,7 +821,7 @@ let perClock=PERIOD_LEN, period=1, otSudden=false;
 //   wiring rules"): in a 1P RAISE IT the table you PICK is HOME. Rivalry keeps the same-end rule (game 7 on THE HIGH TABLE);
 //   every other table plays NHL 2-2-1-1-1 (games 1,2,5,7 home; 3,4,6 away) at its rival house: Penalty Box <-> Castle Killscreen
 //   (the neutral pair), Honey Hole <-> Throne Room (bees' house v queens' house). Both knockers stay all series (CUP.oppK).
-const AWAYOF={nachos:'killscreen', killscreen:'nachos', bees:'throne', throne:'bees'};   // Joe 1129: the two neutral tables pair (white v green both)
+const AWAYOF={georgias:'nachos', nachos:'killscreen', killscreen:'nachos', bees:'throne', throne:'bees'};   // Joe 1129: the two neutral tables pair (white v green both)
 function homeAway(h,g){ return (g===0||g===1||g===4||g===6)?h:AWAYOF[h]; }
 function pbVenue(g){ return homeAway('nachos',g); }
 function rivalryHome(){ if(P1PICK&&AWAYOF[tbl]) return tbl; if(P1PICK&&CURK.a==='queens') return 'queens'; if(P1PICK&&CURK.a==='bees') return 'bee';
@@ -1008,7 +1011,7 @@ function winName(nearWon){ return endColor(nearWon) ? endName(nearWon)+' WINS' :
 // COLOR ENDS (Joe 2026-10-26): an end whose knocker ISN'T the bees or queens skin is named by its COLOUR ("WHITE WINS",
 //   "RED SCORES!") -- never BEES/QUEENS, BEE-AT DOWN or LONG LIVE THE QUEENS. TEAM still drives audio/swarm identity.
 let NEARK='bees', FARK='queens';    // the knocker SKIN at each end (set with the glows)
-const KCOLNAME={white:'WHITE',house:'WHITE',ice:'BLUE',turf:'GREEN',red:'RED',orange:'ORANGE',royal:'ROYAL BLUE'};
+const KCOLNAME={white:'WHITE',house:'WHITE',ice:'BLUE',turf:'GREEN',red:'RED',orange:'ORANGE',royal:'ROYAL BLUE',disco:'SILVER',discopink:'PINK',georgias:'SILVER',georgiaspink:'PINK'};
 function endColor(isNear){ return KCOLNAME[isNear?NEARK:FARK]||null; }                     // colour name, or null for a bees/queens skin
 function endName(isNear){ return endColor(isNear) || ((isNear?PTEAM:OTEAM)==='bees'?'BEES':'QUEENS'); }
 function endCol(isNear){ return endColor(isNear) ? KGLOWC[isNear?NEARK:FARK] : ((isNear?PTEAM:OTEAM)==='bees'?'#ffe23a':'#b14cff'); }
@@ -1019,18 +1022,18 @@ function tcol(t){ return t==='queens' ? '#b14cff' : '#ffe23a'; }   // team glow 
 //   keeps the rivalry brand pairing intact (so BEE AFRAID / QUEENS RANSOM still read right). Skin + glow only — TEAM
 //   (audio/celebration identity) still resolves bees vs queens. setMatchKnockers() is the ONE place near/far skins get
 //   set, so all boot paths (DOM menu, arcade, jailbreak picker, ?go cab boot, campaign) alternate consistently.
-const OPPKNOCK={turf:'red',red:'turf',ice:'orange',orange:'ice',bees:'queens',queens:'bees',white:'royal',royal:'white',house:'royal'};
+const OPPKNOCK={turf:'red',red:'turf',ice:'orange',orange:'ice',bees:'queens',queens:'bees',white:'royal',royal:'white',house:'royal',disco:'discopink',discopink:'disco',georgias:'georgiaspink',georgiaspink:'georgias'};
 function oppKnock(k){ return OPPKNOCK[k]||'red'; }
-const KSPR={white:'knocker_white',house:'knocker_white',bees:'knocker_yellow',queens:'knocker_purple',ice:'knocker_blue',turf:'knocker_green',red:'knocker_red',orange:'knocker_orange',royal:'knocker_royal'};
-const KGLOWC={white:'#dfefff',house:'#dfefff',bees:'#ffe23a',queens:'#b14cff',ice:'#27a0ff',turf:'#39ff7a',red:'#e64a4a',orange:'#ff9a3c',royal:'#5a86fa'};
-const KFLATC={white:true,house:true,bees:false,queens:false,ice:true,turf:true,red:true,orange:true,royal:true};
+const KSPR={white:'knocker_white',house:'knocker_white',bees:'knocker_yellow',queens:'knocker_purple',ice:'knocker_blue',turf:'knocker_green',red:'knocker_red',orange:'knocker_orange',royal:'knocker_royal',disco:'knocker_disco',discopink:'knocker_discopink',georgias:'knocker_georgias',georgiaspink:'knocker_georgiaspink'};
+const KGLOWC={white:'#dfefff',house:'#dfefff',bees:'#ffe23a',queens:'#b14cff',ice:'#27a0ff',turf:'#39ff7a',red:'#e64a4a',orange:'#ff9a3c',royal:'#5a86fa',disco:'#cfd8ff',discopink:'#ff5fc0',georgias:'#7fe9ff',georgiaspink:'#ff3fae'};
+const KFLATC={white:true,house:true,bees:false,queens:false,ice:true,turf:true,red:true,orange:true,royal:true,disco:true,discopink:true,georgias:true,georgiaspink:true};
 // TABLE KNOCKER DEFAULTS (Joe 2026-10-07). Each table has a house pairing [P1, opponent]. They are DEFAULTS, not
 //   locks: a player who PICKED a knocker (menu, jailbreak picker, arcade row, ?knocker=) keeps it, and the table
 //   only sets the opponent -- the pair's other half if you picked one of the pair, else the half on the other team.
 //   Unpicked boots (?go with no knocker, the attract/demo, arcade.html's embeds) get the whole pairing.
 //   2-player per-player picks (2-UP, ?p1knock/?p2knock) are never touched.
-const TABLE_PAIR={ bee:['bees','queens'], queens:['queens','bees'], throne:['queens','queens'], bees:['bees','bees'], nachos:['house','turf'] };
-const KTEAM={bees:'bees',queens:'queens',house:'bees',white:'bees',turf:'bees',red:'bees',orange:'bees',ice:'queens',royal:'queens'};
+const TABLE_PAIR={ bee:['bees','queens'], queens:['queens','bees'], throne:['queens','queens'], bees:['bees','bees'], nachos:['house','turf'], georgias:['georgias','georgiaspink'] };
+const KTEAM={bees:'bees',queens:'queens',house:'bees',white:'bees',turf:'bees',red:'bees',orange:'bees',ice:'queens',royal:'queens',disco:'bees',discopink:'queens',georgias:'bees',georgiaspink:'queens'};
 let P1PICK=false, CURK={a:'turf',team:'bees'};
 function pairOpp(pair,a){ const A=(a==='white'?'house':a);
   if(A===pair[0]) return pair[1]; if(A===pair[1]) return pair[0];
@@ -1152,7 +1155,7 @@ try{ const f=JSON.parse(LS.getItem('htFeel')); if(f){ if(f.GLIDE)safeMerge(GLIDE
 window.HT_FEEL={ GLIDE, REACH, AIR, CONTACT, GEOM, KDEPTH, BLAST, KNOCK, TRAP, BLASTX, BLASTM, BIGX, pause(){ PAUSED=!PAUSED; return PAUSED; }, paused(){ return PAUSED; }, save(){ try{ LS.setItem('htFeel',JSON.stringify({GLIDE,REACH,AIR:{on:AIR.on,push:AIR.push,roll:AIR.roll},CONTACT,GEOM,KDEPTH,BLAST,KNOCK,TRAP,BLASTX,BIGX})); }catch(e){} } };
 // PER-TABLE knocker scale (Joe 2026-06-19: "they're all different — a feature, not a bug"). Each table can carry
 //   its own knocker size to match its art/feel; setTable loads it into GEOM.krMul (the FEEL LAB still overrides live).
-const KRTBL={ bee:1.0, queens:1.0, bees:1.0, throne:1.0, nachos:1.0, killscreen:1.0 };
+const KRTBL={ bee:1.0, queens:1.0, bees:1.0, throne:1.0, nachos:1.0, killscreen:1.0, georgias:1.0 };
 function glideKnocker(k, tX, tY, dt){
   const ox=k.X, oy=k.Y; k.gvX=k.gvX||0; k.gvY=k.gvY||0;
   const sup = nearSupport(k.X,k.Y);                          // thin air past your reach = heavy + sluggish
@@ -2247,7 +2250,8 @@ function drawVenueEstablish(){ const img=IMG[estImg]; if(!img){drawEstablish();r
   if(fade<=0) return;
   const sat=Math.min(1,Math.max(0,(p-0.08)/0.40));                              // monochrome → paint the colour in after the fade-in
   const scale=1.04+0.12*p, ir=img.naturalWidth/img.naturalHeight, br=VW/VH;
-  let dw,dh; if(ir>br){dh=VH*scale;dw=dh*ir;}else{dw=VW*scale;dh=dw/ir;} const dx=(VW-dw)/2, dy=(VH-dh)/2;
+  let dw,dh; if(ir>br){dh=VH*scale;dw=dh*ir;}else{dw=VW*scale;dh=dw/ir;} const dx=(VW-dw)/2, dy=(VH-dh)*(tbl==='georgias'?0:0.5);   // GEORGIA'S: the neon sign is at the top of the picture, so a widescreen crops the pavement instead
+ 
   ctx.save(); ctx.globalAlpha=fade;
   ctx.filter=`grayscale(${(1-sat).toFixed(3)}) saturate(${(0.6+0.7*sat).toFixed(2)}) contrast(${(1.12-0.06*sat).toFixed(2)}) brightness(${(0.86+0.12*sat).toFixed(2)})`;
   ctx.drawImage(img,dx,dy,dw,dh); ctx.filter='none';
@@ -2989,7 +2993,8 @@ function draw(){
      if(!_menu) dy=sbCropDy(dy,dh);}   // WIDESCREEN: the cover crop ate the top of the painted scoreboard (Throne's vanished) -> slide down to show it
    ctx.drawImage(_bg,dx,dy,dw,dh);if(!_menu){BG.dx=dx;BG.dy=dy;BG.dw=dw;BG.dh=dh;BG.ok=true;}}
    else if(!(state==='title'&&UI3D.ok('title'))){ctx.fillStyle='#0a0618';ctx.fillRect(0,0,VW,VH);}}
-  if(state!=='title'&&state!=='select'&&state!=='boot'){ goalGlow(0.0,tcol(PTEAM)); goalGlow(1.0,tcol(OTEAM)); }   // goal mouths follow the TEAMS (near=PTEAM/far=OTEAM), not a fixed gold/purple — correct on reversed RIVALRY sides
+  if(state!=='title'&&state!=='select'&&state!=='boot'){ const _g=tbl==='georgias'; goalGlow(0.0,_g?'#bfefff':tcol(PTEAM)); goalGlow(1.0,_g?'#ff3fae':tcol(OTEAM)); }   // GEORGIA'S is neutral: mirror silver near, club pink far (the Rivalry gold/purple fought the room)
+    // goal mouths follow the TEAMS (near=PTEAM/far=OTEAM), not a fixed gold/purple — correct on reversed RIVALRY sides
   if(state!=='title'&&state!=='select'&&state!=='boot'&&state!=='win') drawSlot();                  // the slot — quiet, in front of each net
   if(state!=='title'&&state!=='select'&&state!=='boot'&&state!=='champion') drawScoreboard();   // the SCORE BUG — not on the carpet menu / boot
   // the player's REACH ARC — a faint gold crease (provisional; REACH.pull=0 hides it)
@@ -3214,7 +3219,7 @@ function drawBoard(){ const u=Math.min(VW,VH), cx=VW/2, t=interT; ctx.clearRect(
 CUP.hist=[];
 function seriesLog(won){ const n=CUP.win+CUP.loss; if(CUP.hist.length!==n) CUP.hist=CUP.hist.slice(0,n);   // re-sync if a series restarted underneath
   CUP.hist.push({won:won, n:scoreN, f:scoreF, t:tbl}); }
-const SB_SHORT={bee:'BEES END',queens:'QUEENS END',bees:'HONEY HOLE',throne:'THRONE ROOM',nachos:'HIGH TABLE',killscreen:'KILLSCREEN'};
+const SB_SHORT={bee:'BEES END',queens:'QUEENS END',bees:'HONEY HOLE',throne:'THRONE ROOM',nachos:'HIGH TABLE',killscreen:'KILLSCREEN',georgias:"GEORGIA'S"};
 const SB_DIFF=['ROOKIE','PRO','ALL-STAR'];
 function seriesVenue(k){ if(CAMP) return CAMP_RUNGS[Math.min(3,campCleared)].tbl; if(CAB2||twoP) return tbl;
   const v=RAISE[CUP.variant]; if(CUP.variant==='standard'){ const h=CUP.home||rivalryHome(); if(AWAYOF[h]) return homeAway(h,k); return k===6?'nachos':h; } return v.route[k%v.route.length]; }
@@ -3304,6 +3309,7 @@ const SELALL=[
   {tbl:'throne', name:'THE THRONE ROOM',knock:'queens', team:'queens', jail:true},
   {tbl:'bees',   name:'BEE AFRAID',     knock:'queens', team:'queens', jail:true, tag:'QUEENS @ THE HONEY HOLE'},
   {tbl:'throne', name:'QUEENS RANSOM',  knock:'bees',   team:'bees',   jail:true, tag:'BEES @ THE THRONE ROOM'},
+  {tbl:'georgias', name:"GEORGIA'S", knock:'georgias', team:'bees', jail:true},
   {tbl:'killscreen', name:'CASTLE KILLSCREEN', knock:'house', team:'bees', bonus:true, tag:'BONUS · CASTLE KILLSCREEN'} ];   // secret bonus table — shows in jail, or in arcade once UNLOCKED.killscreen (beat THE HIGH TABLE)
 let SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||!s.jail)&&!s.sideOnly&&(!s.bonus||SELJAIL||UNLOCKED.killscreen));
 function rebuildSelList(){ SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||QA_SELALL||!s.jail)&&(QA_SELALL||!s.sideOnly)&&(!s.bonus||SELJAIL||UNLOCKED.killscreen)); if(selIdx>=SELLIST.length)selIdx=0; }   // re-run when a bonus table unlocks mid-run so the arcade SELECT surfaces it
@@ -3336,11 +3342,11 @@ function selConfirm(){
   SFX.menu('mode_confirm',0.7);   // PUCK beat -> game (comic cut-out smash) — confirm cue, stops any lingering menu cue
   transition('comic',()=>{ if(CUP.on){ CUP.win=0; CUP.loss=0; CUP.inPlayoff=false; CUP.playoff=null; P1PICK=true; setMatchKnockers(s.knock, s.team==='queens'?'queens':'bees'); setTable(s.tbl); applySeries(); } playEntry(s); selPhase='venue'; }); }   // the pick lands BEFORE the series reads its home end
 // ===== JAILBREAK CUSTOM MATCH — full VENUE + PUCK + KNOCKER selector (the jailbroken game; arcade 1-up keeps SELLIST) =====
-const CFG_VENUES=[{tbl:'nachos',name:'THE HIGH TABLE'},{tbl:'bee',name:'RIVALRY · BEES'},{tbl:'queens',name:'RIVALRY · QUEENS'},{tbl:'bees',name:'THE HONEY HOLE'},{tbl:'throne',name:'THE THRONE ROOM'},{tbl:'killscreen',name:'★ CASTLE KILLSCREEN'}];   // JAILBREAK grants the bonus table outright (UNLOCKED.killscreen); it was fully wired (TBL/TNAME/RINK) but missing from this picker — now selectable in jail (Joe 2026-07-08)
-const CFG_PUCKS=[{k:'lit',n:'CLASSIC'},{k:'classic',n:'NEON'},{k:'hive',n:'HONEYCOMB'},{k:'royal',n:'ROYAL'},{k:'zebra',n:'ZEBRA'},{k:'energy',n:'ENERGY'},{k:'contested',n:'CONTESTED'}];   // FLAME puck dropped (Joe 2026-06-30)   // the plain WHITE puck ('lit' style) IS the default CLASSIC; the pink 'classic'-style puck = NEON (was: white force-mapped to the pink puck, so it never showed)
-const CFG_KNOCKS=[{k:'white',n:'WHITE',sp:'knocker_white_34',flat:true},{k:'bees',n:'BEES',sp:'knocker_yellow_34',flat:false},{k:'queens',n:'QUEENS',sp:'knocker_purple_34',flat:false},{k:'ice',n:'ICE',sp:'knocker_blue_34',flat:true},{k:'turf',n:'TURF',sp:'knocker_green_34',flat:true},{k:'red',n:'RED',sp:'knocker_red_34',flat:true},{k:'orange',n:'ORANGE',sp:'knocker_orange_34',flat:true},{k:'royal',n:'ROYAL',sp:'knocker_royal_34',flat:true}];
+const CFG_VENUES=[{tbl:'nachos',name:'THE HIGH TABLE'},{tbl:'bee',name:'RIVALRY · BEES'},{tbl:'queens',name:'RIVALRY · QUEENS'},{tbl:'bees',name:'THE HONEY HOLE'},{tbl:'throne',name:'THE THRONE ROOM'},{tbl:'georgias',name:"GEORGIA'S"},{tbl:'killscreen',name:'★ CASTLE KILLSCREEN'}];   // JAILBREAK grants the bonus table outright (UNLOCKED.killscreen); it was fully wired (TBL/TNAME/RINK) but missing from this picker — now selectable in jail (Joe 2026-07-08)
+const CFG_PUCKS=[{k:'lit',n:'CLASSIC'},{k:'classic',n:'NEON'},{k:'hive',n:'HONEYCOMB'},{k:'royal',n:'ROYAL'},{k:'zebra',n:'ZEBRA'},{k:'energy',n:'ENERGY'},{k:'contested',n:'CONTESTED'},{k:"disco",n:"DISCO"},{k:"georgias",n:"GEORGIA'S"}];   // FLAME puck dropped (Joe 2026-06-30)   // the plain WHITE puck ('lit' style) IS the default CLASSIC; the pink 'classic'-style puck = NEON (was: white force-mapped to the pink puck, so it never showed)
+const CFG_KNOCKS=[{k:'white',n:'WHITE',sp:'knocker_white_34',flat:true},{k:'bees',n:'BEES',sp:'knocker_yellow_34',flat:false},{k:'queens',n:'QUEENS',sp:'knocker_purple_34',flat:false},{k:'ice',n:'ICE',sp:'knocker_blue_34',flat:true},{k:'turf',n:'TURF',sp:'knocker_green_34',flat:true},{k:'red',n:'RED',sp:'knocker_red_34',flat:true},{k:'orange',n:'ORANGE',sp:'knocker_orange_34',flat:true},{k:'royal',n:'ROYAL',sp:'knocker_royal_34',flat:true},{k:"disco",n:"DISCO",sp:"knocker_disco_34",flat:true},{k:"discopink",n:"DISCO PINK",sp:"knocker_discopink_34",flat:true},{k:"georgias",n:"GEORGIA'S",sp:"knocker_georgias_34",flat:true},{k:"georgiaspink",n:"GEORGIA'S PINK",sp:"knocker_georgiaspink_34",flat:true}];
 const CFG_KIMG={}; CFG_KNOCKS.forEach(K=>{ const im=new Image(); im.src='sprites/'+K.sp+'.png'; CFG_KIMG[K.k]=im; });
-const CFG_PCOL={classic:'#ff5ae1',hive:'#ffe23a',royal:'#b14cff',zebra:'#27f6ff',energy:'#27f6ff',contested:'#dfefff',lit:'#ffffff'};
+const CFG_PCOL={classic:'#ff5ae1',hive:'#ffe23a',royal:'#b14cff',zebra:'#27f6ff',energy:'#27f6ff',contested:'#dfefff',lit:'#ffffff',disco:'#cfd8ff',georgias:'#ff3fae'};
 let cfgRow=0, cfgV=0, cfgP=0, cfgK=Math.max(0,CFG_KNOCKS.findIndex(K=>K.k==='turf'));   // base knocker = GREEN (turf)
 function cfgRowMove(d){ cfgRow=(cfgRow+d+4)%4; SFX.cursor(); }
 // MODE row (Joe 2026-10-14: "raise it does not appear available in jailbreak"): the series modes lived only on the title's
@@ -3416,7 +3422,7 @@ function begin(){
   if(TUNE)tuneHUD(); if(Q.get('p2'))twoP=true; var d=Q.get('diff'); if(d!=null&&d!=='')DIFF=Math.max(0,Math.min(2,+d|0));
   // CAB BOOT (?go): set the table + knocker + puck directly so a cab can drop straight into a match without the menu.
   if(Q.has('go')||CAB2){ var kn=plainKey(Q.get('knocker')), tb=plainKey(Q.get('table')), pk=plainKey(Q.get('puck'));
-    var KMAP={white:['knocker_white_34',true],bees:['knocker_yellow_34',false],queens:['knocker_purple_34',false],ice:['knocker_blue_34',true],turf:['knocker_green_34',true],red:['knocker_red_34',true],orange:['knocker_orange_34',true],royal:['knocker_royal_34',true]};
+    var KMAP={white:['knocker_white_34',true],bees:['knocker_yellow_34',false],queens:['knocker_purple_34',false],ice:['knocker_blue_34',true],turf:['knocker_green_34',true],red:['knocker_red_34',true],orange:['knocker_orange_34',true],royal:['knocker_royal_34',true],disco:['knocker_disco_34',true],discopink:['knocker_discopink_34',true],georgias:['knocker_georgias_34',true],georgiaspink:['knocker_georgiaspink_34',true]};
     var perPlayer = !!(CAB2 || (twoP && (Q.get('p1knock')||Q.get('p2knock'))));   // 2-up / 2P: near=P1, far=P2 via p1knock/p2knock is the ONLY knocker path. Running setMatchKnockers TOO fired a 2nd async load onto IMG.near/far/nearB/farB and RACED it → the "SIDE 2 = two queens" bug (SIDE 2's contrast-load = queens sometimes won).
     if(!perPlayer && kn&&KSPR[kn]){ var tm=Q.get('team'), isQ=tm?(tm==='queens'):(tb==='queens'||tb==='throne');
       if(isQ&&kn==='bees')kn='queens'; else if(!isQ&&kn==='queens')kn='bees';   // BRAND LOCK: a queens side never wears a bees knocker (or vice-versa); neutral knockers pass through. 1P cab only.
@@ -3426,14 +3432,14 @@ function begin(){
       // brand-locks the rivalry split to queens/bees upstream; neutral tables pass free picks. Glow follows the skin.
       var p1t=(Q.get('p1team')||'queens'), p2t=(Q.get('p2team')||'bees');
       var KLU={}; CFG_KNOCKS.forEach(function(K){ KLU[K.k]={sp:K.sp.replace(/_34$/,''),flat:K.flat}; }); KLU.house=KLU.white;   // catalog calls the white skin 'house'
-      var KCOL={white:'#dfefff',house:'#dfefff',bees:'#ffe23a',queens:'#b14cff',ice:'#27a0ff',turf:'#39ff7a',red:'#e64a4a',orange:'#ff9a3c',royal:'#5a86fa'};
+      var KCOL={white:'#dfefff',house:'#dfefff',bees:'#ffe23a',queens:'#b14cff',ice:'#27a0ff',turf:'#39ff7a',red:'#e64a4a',orange:'#ff9a3c',royal:'#5a86fa',disco:'#cfd8ff',discopink:'#ff5fc0',georgias:'#7fe9ff',georgiaspink:'#ff3fae'};
       var p1k=plainKey(Q.get('p1knock'))||(p1t==='queens'?'queens':'bees'); if(!KLU[p1k])p1k=(p1t==='queens'?'queens':'bees');
       var p2k=plainKey(Q.get('p2knock'))||oppKnock(p1k); if(!KLU[p2k])p2k=(p2t==='queens'?'queens':'bees');   // P2 unspecified → the CONTRAST of P1 (not a fixed team default); explicit ?p2knock still wins
       load('near','sprites/'+KLU[p1k].sp+'_34.png'); load('nearB','sprites/'+KLU[p1k].sp+'_bottom.png');
       load('far','sprites/'+KLU[p2k].sp+'_34.png'); load('farB','sprites/'+KLU[p2k].sp+'_bottom.png');
       PTEAM=p1t; OTEAM=p2t; near.flat=!!KLU[p1k].flat; far.flat=!!KLU[p2k].flat; NEARGLOW=KCOL[p1k]||tcol(p1t); FARGLOW=KCOL[p2k]||tcol(p2t); NEARK=p1k; FARK=p2k; }
     if(tb)setTable(tb);
-    if(pk){ var PM={lit:['lit','#ffffff'],classic:['classic','#ff5ae1'],neutral:['classic','#ff5ae1'],zebra:['zebra','#27f6ff'],energy:['energy','#27f6ff'],hive:['hive','#ffe23a'],bees:['hive','#ffe23a'],royal:['royal','#b14cff'],queens:['royal','#b14cff'],contested:['contested','#dfefff']}; if(PM[pk]){PUCKSTYLE=PM[pk][0];PUCKCOL=PM[pk][1];} }   // accept BOTH the catalog keys (neutral/bees/queens) and the legacy launcher keys (classic/hive/royal)
+    if(pk){ var PM={lit:['lit','#ffffff'],classic:['classic','#ff5ae1'],neutral:['classic','#ff5ae1'],zebra:['zebra','#27f6ff'],energy:['energy','#27f6ff'],hive:['hive','#ffe23a'],bees:['hive','#ffe23a'],royal:['royal','#b14cff'],queens:['royal','#b14cff'],contested:['contested','#dfefff'],disco:['disco','#cfd8ff'],georgias:['georgias','#ff3fae']}; if(PM[pk]){PUCKSTYLE=PM[pk][0];PUCKCOL=PM[pk][1];} }   // accept BOTH the catalog keys (neutral/bees/queens) and the legacy launcher keys (classic/hive/royal)
   }
   if(Q.has('pick')){ state='config'; cfgRow=0; }   // ?pick = jump straight into the JAILBREAK venue/puck/knocker CONFIG picker
   else if(Q.has('reel')||(HYSCORE&&Q.has('noboot'))){ state='splash'; setTimeout(function(){ try{reelStart();}catch(_){} }, 350); }   // ?hyscore inside the cab reveal: the cab already played the CK ident -> straight to the attract   // ?reel = jump straight into the full ATTRACT REEL (demos + interstitials + leaderboard)
@@ -3660,7 +3666,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   //   from the hole, the ball leaning that way (forward = up and a touch smaller, back = down and bigger).
   const zone=document.getElementById('tzone'), scv=document.getElementById('tstickcv'), sx=scv.getContext('2d'), chip=document.getElementById('tchip');
   const SG={w:256,h:179,px:128.8,py:50.4,by:-84.7,r:54.4,sw:46.5};   // tools/cut_touch_sticks.py geometry (same for every colour)
-  const SCOL={yellow:'yellow',purple:'purple',white:'gray',blue:'blue',green:'green',red:'red',orange:'yellow',royal:'blue'};
+  const SCOL={yellow:'yellow',purple:'purple',white:'gray',blue:'blue',green:'green',red:'red',orange:'yellow',royal:'blue',disco:'gray',discopink:'purple',georgias:'gray',georgiaspink:'purple'};
   const SIMG={}; let scol='', sid=null, so=[0,0], sk=1, sdpr=1, sVis={x:0,y:0};
   function simg(n){ if(!SIMG[n]){ SIMG[n]=new Image(); SIMG[n].src='sprites/tstick/'+n+'.png'; } return SIMG[n]; }
   window.tstickSize=function(col){ var W=Math.min(col*0.9,innerHeight*0.36); sk=W/SG.w; sdpr=Math.min(devicePixelRatio||1,2.5);
@@ -4025,6 +4031,10 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
     {key:'red',    name:'RED',    col:'#e64a4a', team:'bees',   img:'sprites/knocker_red_34.png'},
     {key:'orange', name:'ORANGE', col:'#ff9a3c', team:'bees',   img:'sprites/knocker_orange_34.png'},
     {key:'royal',  name:'ROYAL',  col:'#5a86fa', team:'queens', img:'sprites/knocker_royal_34.png'},
+    {key:"disco", name:"DISCO", col:"#cfd8ff", team:"bees", img:"sprites/knocker_disco_34.png"},
+    {key:"discopink", name:"DISCO PINK", col:"#ff5fc0", team:"queens", img:"sprites/knocker_discopink_34.png"},
+    {key:"georgias", name:"GEORGIA'S", col:"#7fe9ff", team:"bees", img:"sprites/knocker_georgias_34.png"},
+    {key:"georgiaspink", name:"GEORGIA'S PINK", col:"#ff3fae", team:"queens", img:"sprites/knocker_georgiaspink_34.png"},
   ];
   const RSEL=[
     {key:'bee',    name:'RIVALRY · BEES',     side:'sprites/table_bee_side.png',    team:'bees'},
@@ -4032,6 +4042,7 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
     {key:'bees',   name:'THE HONEY HOLE',    side:'sprites/table_bees_side.png',   team:'bees'},
     {key:'throne', name:'THE THRONE ROOM',   side:'sprites/table_throne_side.png', team:'queens'},
     {key:'nachos', name:'THE HIGH TABLE',    side:'sprites/table_nachos_side.png', team:'none'},
+    {key:'georgias', name:"GEORGIA'S",       side:'sprites/table_georgias_side.png', team:'none'},
   ];
   // CHOOSE YOUR PUCK — the colour the drop squashes into. Uses the existing puck art.
   const PSEL=[
@@ -4042,6 +4053,8 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
     {key:'bees',     name:'HIVE',      col:'#ffe23a', style:'hive',     img:'sprites/puck_bees.png'},
     {key:'queens',   name:'ROYAL',     col:'#b14cff', style:'royal',    img:'sprites/puck_queens.png'},
     {key:'contested',name:'CONTESTED', col:'#dfefff', style:'contested',img:'sprites/puck_contested.png'},
+    {key:"disco", name:"DISCO", col:"#cfd8ff", style:"disco", img:"sprites/puck_disco.png"},
+    {key:"georgias", name:"GEORGIA'S", col:"#ff3fae", style:"georgias", img:"sprites/puck_georgias.png"},
   ];
   let pick={knock:(KSEL.find(k=>k.key==='turf')||KSEL[0]), rink:RSEL[0], puck:PSEL[0]};   // base knocker = GREEN (turf)
 
@@ -4083,7 +4096,7 @@ function cabReport(){ try{ if(parent===window) return; }catch(_){ return; }   //
   //   bridged from poll() via window.__jailNav). A table card boots straight in with that table's default
   //   knocker+puck; FULL SELECT drops into the normal knocker→rink→puck flow; labs open their tool page.
   const JDEF={ bee:{k:'bees',p:'bees'}, queens:{k:'queens',p:'queens'}, bees:{k:'bees',p:'bees'}, throne:{k:'queens',p:'queens'},
-               nachos:{k:'house',p:'lit'} };
+               nachos:{k:'house',p:'lit'}, georgias:{k:'georgias',p:'georgias'} };
   const JLABS=[ {n:'FEEL LAB',u:'FEEL%20LAB.html'}, {n:'PUCK LAB',u:'PUCK%20LAB.html'}, {n:'RINK LAB',u:'RINK%20LAB.html'},
                 {n:'STICK MAP',u:'gamepad_mapper.html'}, {n:'JUMBOTRON',u:'jumbotron.html'}, {n:'2-UP · 2 SCREENS',u:'queens_2up.html'} ];
   let jailItems=[], jailSel=0;

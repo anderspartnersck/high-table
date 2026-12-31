@@ -158,7 +158,7 @@
 const DEVBOX=(()=>{ try{ const p=location.protocol||'', h=location.hostname||''; return p==='file:'||/^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(h)||/^(192\.168|10)\./.test(h); }catch(_){ return false; } })();
 
 /* ----- ART HOOKS — any table works here; pick with ?table= (nachos|rivalry|throne|throneuv|killscreen) -- */
-const _TBL={nachos:'table_nachos_top_land',rivalry:'table_rivalry_bg',bees:'table_bees_bg',throne:'table_throne_bg',throneuv:'table_throne_uv',killscreen:'table_killscreen_top'};
+const _TBL={nachos:'table_nachos_top_land',rivalry:'table_rivalry_bg',bees:'table_bees_bg',throne:'table_throne_bg',throneuv:'table_throne_uv',killscreen:'table_killscreen_top',georgias:'table_georgias_top'};
 const _tbl=new URLSearchParams(location.search).get('table')||'nachos';
 // THE DRAWN TABLE (Joe 2026-10-14: "use the full look of the image while limiting the play area; the puck disappears into
 //   the goal lines as if sliding under those plastic pieces"). Each table plays on the art Joe TRACED in RINK LAB
@@ -166,7 +166,7 @@ const _tbl=new URLSearchParams(location.search).get('table')||'nachos';
 //   physics unchanged) is mapped through that homography onto the painted surface. Rivalry / Honey Hole / Throne used to
 //   draw the cropped *_bg art; the traced full renders are *_top. null preset = the old flat-rect fallback.
 const TOPGEO={ nachos:'nachos_mouse', killscreen:'killscreen_mouse', throneuv:'throneuv_mouse', rivalry:'rivalry_top',
-               bees:'honey_top', throne:'throne_top' };
+               bees:'honey_top', throne:'throne_top', georgias:'georgias_top' };
 function geoFor(key,flip){ const G=window.RinkGeo, id=TOPGEO[key], g=(G&&id&&G.ALL_PRESETS&&G.ALL_PRESETS[id])||null;
   if(!g||!flip) return g;
   // BGFLIP (rivalry, bees P1): the art is drawn MIRRORED left-right, so the traced surface is mirrored with it — corners swap
@@ -900,6 +900,8 @@ function drawScore(){
     ctx.restore(); return; }
   ctx.save(); ctx.font=`800 ${Math.round(unit*.16)}px "Helvetica Neue",Arial`; ctx.textBaseline='top'; ctx.textAlign='center';
   const yp=S(0.18,0.5), pp=S(1.82,0.5);
+  const rim=(t,q,dy)=>{ if(!GEO||GEO.id!=='georgias_top') return; ctx.save(); ctx.shadowBlur=0; ctx.lineJoin='round'; ctx.lineWidth=Math.max(3,unit*.014); ctx.strokeStyle='rgba(6,6,16,.85)'; ctx.strokeText(t,q[0],q[1]+dy); ctx.restore(); };   // GEORGIA'S white ice: pale colours need a dark edge
+  rim(scoreY,yp,-unit*.08); rim(scoreP,pp,-unit*.08);
   ctx.shadowColor=(yk.col||'#ffe23a'); ctx.shadowBlur=20; ctx.fillStyle=(yk.col||'#ffe23a'); ctx.fillText(scoreY, yp[0], yp[1]-unit*.08);
   ctx.shadowColor=(pk.col||'#b14cff'); ctx.fillStyle=(pk.col||'#b14cff'); ctx.fillText(scoreP, pp[0], pp[1]-unit*.08);
   { ctx.shadowBlur=8; ctx.font=`800 ${Math.max(9,Math.round(unit*.05))}px "Helvetica Neue",Arial`; ctx.fillStyle='#fff';   // 1230: who's who, over the on-ice score
@@ -907,6 +909,7 @@ function drawScore(){
     for(const [t,q] of [['PLAYER 1',yp],[window.TD_2P?'PLAYER 2':'CPU',pp]]){ ctx.strokeText(t,q[0],q[1]-unit*.145); ctx.fillText(t,q[0],q[1]-unit*.145); } }
   // tiny labels + target
   ctx.shadowBlur=8; ctx.font=`700 ${Math.round(unit*.045)}px "Helvetica Neue",Arial`;
+  rim((yk.lbl||'BEES').replace(/^P1 · /,''),yp,unit*.10); rim((pk.lbl||'QUEENS').replace(/^P2 · /,''),pp,unit*.10);
   ctx.fillStyle=yk.col||'rgba(255,226,58,.8)'; ctx.fillText((yk.lbl||'BEES').replace(/^P1 · /,''), yp[0], yp[1]+unit*.10);
   ctx.fillStyle=pk.col||'rgba(177,76,255,.8)'; ctx.fillText((pk.lbl||'QUEENS').replace(/^P2 · /,''), pp[0], pp[1]+unit*.10);
   ctx.restore();
@@ -963,7 +966,7 @@ function coverDraw(im,x,y,w,h){
   // TABLE KNOCKER DEFAULTS (Joe 2026-10-07) — same rule as side.html: a picked knocker is kept and the table sets the
   //   opponent; an unpicked boot (the ?demo attract) gets the table's whole pairing. The picker stays.
   const TOP_PAIR={ rivalry:['queens','bees'],   // P1's end of the top-down rivalry art is the CROWN half -> P1 = queens by default (was bees defending the queens' half)
-                    nachos:['house','turf'], killscreen:['red','ice'], throne:['queens','queens'], bees:['bees','bees'] };
+                    nachos:['house','turf'], killscreen:['red','ice'], throne:['queens','queens'], bees:['bees','bees'], georgias:['georgias','georgiaspink'] };
   let P1PICK=false;
   function pairOpp(pair,a){ if(a===pair[0]) return pair[1]; if(a===pair[1]) return pair[0];
     const t=(C.knock(a)||{}).team; return ((C.knock(pair[1])||{}).team!==t)?pair[1]:(((C.knock(pair[0])||{}).team!==t)?pair[0]:pair[1]); }
