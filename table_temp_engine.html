@@ -126,6 +126,7 @@
 <script src="lib/attract.js?v=1"></script>
 <script src="lib/pucks.js?v=noglow1"></script>
 <script src="lib/menu.js?v=1"></script>
+<script src="lib/victory.js?v=1"></script>
 
 <!-- SIMPLE FRONT-END: title -> knocker select -> overhead rink select -->
 <div id="menu">
@@ -461,7 +462,7 @@ window.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='Enter'){ e.prev
   }
   requestAnimationFrame(poll);
 })();
-function startGesture(){ SFX.resume(); hideHint(); if(GAME.state==='attract'||GAME.state==='win'){ SFX.start(); startMatch(); } }
+function startGesture(){ SFX.resume(); hideHint(); if(GAME.state==='win'&&window.HTVIC&&HTVIC.skip()) return; if(GAME.state==='attract'||GAME.state==='win'){ SFX.start(); startMatch(); } }
 function hasPtr(k){ for(const p of pointers.values()) if(p.k===k) return true; return false; }
 
 const hint=document.getElementById('hint');
@@ -777,6 +778,7 @@ function draw(time){
   if(!(GEO&&IMG.bg)) neonRoundRect(bx,by,bw,bh,u(.06),'#27f6ff',Math.max(3,u(.012)),24*pulse);   // the neon frame is the fallback's boundary; the art's rails are the real one
   drawScore();
   if(GAME.state==='attract') drawAttract();
+  if(window.HTVIC) HTVIC.sync(GAME.state==='win'&&!DEMO, !HTVIC.home(GAME.rink)?null:GAME.winner==='Y'?yk.skin:pk.skin, GAME.state==='play');
   if(GAME.state==='win'){ ctx.save(); ctx.fillStyle='rgba(2,2,10,.5)'; ctx.fillRect(0,0,VW,VH); ctx.restore(); }
   drawBanner();
 }
@@ -1001,6 +1003,7 @@ function coverDraw(im,x,y,w,h){
     const K2Q=DEMO&&new URLSearchParams(location.search).get('k2');   // the attract picks BOTH knockers (?k1 / ?k2)
     const opp=(K2Q&&C.knock(K2Q))||(pair?C.knock(pairOpp(pair,K.key)):(oppGold?C.knock('bees'):C.knock('queens')));   // table default opponent
     const p2=new Image(); p2.onload=()=>IMG.knockerP2=p2; p2.src=C.knockerSprite(opp,'top'); pk.col=opp.col;
+    yk.skin=K.key; pk.skin=opp.key; GAME.rink=R.key;   // the victory film plays for the bees / queens skins only
     yk.lbl=K.name; pk.lbl=opp.name;   // the score labels name the knockers actually playing (were hard-coded BEES / QUEENS)
     const b2=new Image(); b2.onload=()=>IMG.knockerP2B=b2; b2.src=C.knockerBottom(opp,'top');   // P2 underside
     BGFLIP=(R.key==='rivalry' && K.team==='bees');   // your half is YOUR end (see BGFLIP) — set before GEO, which mirrors with it

@@ -322,6 +322,7 @@
 <script src="lib/ghost.js?v=1"></script>
 <script src="lib/catalog.js?v=2"></script>
 <script src="lib/menu.js?v=1"></script>
+<script src="lib/victory.js?v=1"></script>   <!-- 1230: BEEAT DOWN / QUEENS' TABLE films on a bees / queens win -->
 <script>
 (()=>{
 "use strict";
@@ -3157,6 +3158,7 @@ function draw(){
       coinY=VH*0.80;
     }
     if(Math.floor(clock*1.8)%2===0){ctx.fillStyle='#ffe23a';ctx.shadowColor='#ff37c7';ctx.shadowBlur=16;ctx.font=`800 ${Math.round(VH*0.04)}px "Helvetica Neue",Arial`;ctx.fillText(CAMP?(campCleared>=4?(TOUCHUI?'▸ TAP · OLD-TYME FREEPLAY ◂':'▸ PUSH BLAST · OLD-TYME FREEPLAY ◂'):(TOUCHUI?'▸ TAP · BEGIN THE CLIMB ◂':'▸ PUSH BLAST · BEGIN THE CLIMB ◂')):(TOUCHUI?'▸ TAP TO START ◂':'▸ INSERT COIN · PUSH BLAST TO START ◂'),VW/2,coinY);}ctx.restore();}
+  if(window.HTVIC){ const vw=state==='win'&&!DEMO&&!REEL, vn=TIMED?(scoreN>scoreF):(scoreN>=TARGET); HTVIC.sync(vw, vw&&HTVIC.home(tbl)&&!endColor(vn)?winTeam(vn):null, state==='play'); }   // team table + team knocker only (Joe 1230)
   if(state==='win'){ctx.save();ctx.fillStyle='rgba(2,2,10,.55)';ctx.fillRect(0,0,VW,VH);ctx.textAlign='center';
     const won=TIMED?(scoreN>scoreF):(scoreN>=TARGET), wc=endCol(won);   // winner's TEAM colour (was near=gold/far=purple)
     if(CUP.on||CUP.inPlayoff){ctx.fillStyle=wc;ctx.shadowColor=wc;ctx.shadowBlur=18;ctx.font=`900 ${Math.round(VH*0.05)}px "Helvetica Neue",Arial`;
@@ -3479,7 +3481,9 @@ function begin(){
   if(UNLOCK_PRESS || performance.now()<CABHOLD) return;   // CK BOOT STANDARD: this press only turned the sound on / the cab reveal is still up
   if(state==='boot' && bootT<BOOT.A2) return;              // CK BOOT STANDARD: A&P PRESENTS + the CK smash play out (ACT 3, the puck drop, may still be pressed)
   if(TOHOME && (REEL||state==='inter'||state==='board'||state==='splash'||state==='boot')){ try{SFX.menu('player_select',0.6);}catch(e){} location.href='title.html'; return; }   // desktop console: the attract hands off to the front door
-  if((state==='win'||(state==='champion'&&!INI.on)) && stAge<WIN_HOLD) return;   // the result holds a beat: a TRAP click / GET BIG mash at the final goal must not skip it into a rematch
+  if((state==='win'||(state==='champion'&&!INI.on)) && stAge<WIN_HOLD) return;
+  if(state==='win'&&window.HTVIC&&HTVIC.skip()) return;   // a press ends the victory film; the next one moves on
+  // the result holds a beat: a TRAP click / GET BIG mash at the final goal must not skip it into a rematch
   if(HYSCORE && (REEL||state==='inter'||state==='board'||state==='splash')){ hyCoin(); return; }   // QUARTER-EATER: a coin counts ONLY from the attract (REEL / its cards / the splash) -- a running match is never in these states
   if(REEL||state==='inter'||state==='board'){ reelExit(); SFX.menu('player_select',0.6); transition('clash',()=>{ state='title'; },0.9,()=>{try{SFX.hit(0.85);}catch(e){}}); return; }   // any input during the ATTRACT REEL -> the menu (clash wipe; impact at the collision)
   if(state==='boot'){ try{SFX.stopKill();}catch(e){} menuCueDuck=0; state='splash'; bootT=0; splashIdle=0; try{Music.kick();}catch(e){} return; }   // any input skips the boot intro -> SPLASH TITLE (cut the killscreen sting so it can't bleed)
@@ -3591,7 +3595,7 @@ let steerId=null;   // the finger that steers = the first one that landed on the
 function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier===steerId) return list[i]; } return null; }
 cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
 if(state==='config'){ const t0=e.changedTouches[0]; menuTap((t0.clientX-TBAR),t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
-if(CAB2==='p2'){ if(LINK2&&state!=='play'&&state!=='faceoff'&&state!=='serve') LINK2.postMessage({t:'start'}); } else begin();   // 1211: the guest phone asks the host (it only mirrors)
+if(CAB2==='p2'){ if(state==='win'&&window.HTVIC&&HTVIC.skip()) return; if(LINK2&&state!=='play'&&state!=='faceoff'&&state!=='serve') LINK2.postMessage({t:'start'}); } else begin();   // 1211: the guest phone asks the host (it only mirrors)
 if(TSTICK.on&&TMODE&&!TSOLD)return;   /* 1230: stick mode = the stick steers, the table does not */
 if(steerId!==null&&steerTouch(e.touches))return;const t=e.changedTouches[0];steerId=t.identifier;pointer((t.clientX-TBAR),t.clientY);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.changedTouches);if(t)pointer((t.clientX-TBAR),t.clientY);},{passive:false});
