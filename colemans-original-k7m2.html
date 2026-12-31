@@ -2114,6 +2114,18 @@ function drawMenuPieces(){ const u=Math.min(VW,VH);
   knk(IMG.near,menuKB); knk(IMG.far,menuKQ); }   // bees left, queens right — with a pop on contact
 function fitFont(txt,weight,px,maxW){ px=Math.round(px); ctx.font=`${weight} ${px}px "Helvetica Neue",Arial`;   // shrink to fit maxW so long names/ads never clip the edges
   while(px>11 && ctx.measureText(txt).width>maxW){ px-=2; ctx.font=`${weight} ${px}px "Helvetica Neue",Arial`; } }
+// INFO STRIP (Joe 1230: name / speed / info above the SIDE A painting, between the selector arrows): slanted cells in the HUD's own shape
+function drawInfoStrip(cells,y,W,h){ const x=(VW-W)/2, cw=W/cells.length, sl=h*0.35; ctx.save(); ctx.shadowBlur=0; ctx.textAlign='center';
+  cells.forEach((q,i)=>{ const cx=x+i*cw, b=cw*0.96, hot=q[2]; ctx.beginPath(); ctx.moveTo(cx+sl,y); ctx.lineTo(cx+b,y); ctx.lineTo(cx+b-sl,y+h); ctx.lineTo(cx,y+h); ctx.closePath();
+    ctx.fillStyle='rgba(6,5,14,.82)'; ctx.fill(); ctx.lineWidth=Math.max(1.5,VH*0.003); ctx.strokeStyle=hot?'#ffe23a':'#ff3fae'; ctx.stroke();
+    ctx.fillStyle='#9fb6c8'; fitFont(q[0],800,h*0.25,cw*0.75); ctx.fillText(q[0],cx+b*0.5,y+h*0.36); ctx.fillStyle=hot?'#ffe23a':'#fff'; fitFont(q[1],900,h*0.40,cw*0.78); ctx.fillText(q[1],cx+b*0.5,y+h*0.80); });
+  ctx.restore(); }
+function selCells(s){ const on=CUP.on||TIMED, mode=TIMED?'CASTLE RULES':(CUP.on?RAISE[CUP.variant].name:'EXHIBITION');   // what this pick really plays like
+  return [['SPEED','NORMAL'],['CPU',CUP.on?'CLIMBS':DIFFS[DIFF].n],TIMED?['CLOCK',PERIODS+' PERIODS']:(CUP.on?['SERIES','BEST OF '+(SERIES_WINS*2-1)]:['FIRST TO','7']),[TOUCHUI?'MODE · SWIPE ↕':'MODE · ↕',mode,on]]; }
+function drawSelectHead(s,col){ const n=VH*0.066, ny=VH*0.088;   // the SIDE A pick screen's header: ◄ NAME ►, then the strip
+  ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=24; fitFont(s.name,900,n,VW*0.44); ctx.fillText(s.name,VW/2,ny);
+  ctx.fillStyle=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(n*0.95)}px "Helvetica Neue",Arial`; ctx.fillText('◄',VW*0.235,ny); ctx.fillText('►',VW*0.765,ny);
+  drawInfoStrip(selCells(s),VH*0.118,VW*0.60,VH*0.074); }
 function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'',team:'none'}; let _L3=0; const _Y=(a,b)=>_L3?b:a;
   ctx.save();
   if(UI3D.sel(ctx,s.tbl,VW,VH)){ _L3=UI3D.sides?2:1; }   // 3D EDITION: the venue's Blender table plate
@@ -2121,12 +2133,12 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   else { ctx.fillStyle='rgba(2,2,10,.72)'; ctx.fillRect(0,0,VW,VH); }
   ctx.textAlign='center';
   if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?(_L3>1?Math.min(VW*0.15,VH*0.27):Math.min(VW*0.21,VH*0.33)):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,_L3>1?VW*0.025:VW/2-w/2,VH*(_L3>1?0.03:_Y(0.04,0.015)),w,h);}
-  const col=s.team==='bees'?'#ffe23a':s.team==='queens'?'#b14cff':s.turbo?'#ff7a1a':'#dfefff';
+  const col=s.tbl==='georgias'?'#ff3fae':s.team==='bees'?'#ffe23a':s.team==='queens'?'#b14cff':'#dfefff';
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
-  ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6));
-  ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); ctx.fillText(s.name,VW/2,VH*(_L3>1?0.085:_Y(0.5,0.238)));
-  if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); ctx.fillText(s.tag,VW/2,VH*(_L3>1?0.122:_Y(0.58,0.276))); }
-  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
+  if(_L3>1) drawSelectHead(s,col); else { ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6)); }
+  ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); if(_L3<2) ctx.fillText(s.name,VW/2,VH*_Y(0.5,0.238));
+  if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); if(_L3<2) ctx.fillText(s.tag,VW/2,VH*_Y(0.58,0.276)); }
+  { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); if(_L3<2) ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; if(_L3) ctx.textAlign='right'; ctx.fillText((selIdx+1)+' / '+SELLIST.length,_L3?VW*0.97:VW/2,VH*_Y(0.72,0.955)); ctx.textAlign='center';
   if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
   ctx.restore(); }
@@ -2911,7 +2923,7 @@ const UI3D = (function(){
   // X12 (Joe 1118): the plates (title / stage / select) come in two looks. Default = X12 (saturated plate-faithful neon, deep
   // blacks); ?look=restrained = the 1112-1117 plates (sprites3d/ui_r/). The puck turntables are shared (ui/).
   const PROOT = (window.HT3D_ROOT || 'sprites3d/') + (window.HT3D_LOOK === 'restrained' ? 'ui_r/' : 'ui/');
-  const SIDES = /[?&]sides\b/.test(location.search);   // SELECT = the 3D cabinets; ?sides = each table's own SIDE A painting (Joe 1230 is weighing the switch; tools/side_plates.py)
+  const SIDES = !/[?&]cabs\b/.test(location.search);   // SELECT = each table's own SIDE A painting (Joe 1230; tools/side_plates.py); ?cabs = the 3D cabinets
   const I = {};
   function ld(k, f){ if(I[k]) return I[k]; const im = new Image(); im.decoding = 'async'; im.src = (/^ui_(puck|side)_/.test(f) ? ROOT : PROOT) + f; I[k] = im; return im; }
   function ok(im){ return !!(im && im.complete && im.naturalWidth > 0); }
@@ -3131,7 +3143,7 @@ function applySeries(){ estAd=null; const _fresh=(CUP.win+CUP.loss===0); if(_fre
   pendBanner=RAISE[CUP.variant].name+' · GAME '+(CUP.win+CUP.loss+1)+'  ('+CUP.win+'–'+CUP.loss+')'+(climax?' · THE HIGH TABLE':''); pendBannerD=1.6; }   // ARMED — shows once the establishing beat clears (see estT lifecycle), so the GAME number reads clear of GET READY
 function startPlayoff(){ CUP.inPlayoff=true; setTable('nachos'); DIFF=2; TARGET=3;   // sudden-death single game on the turbo line to unlock a secret
   banner('UNLOCK PLAYOFF · THE HIGH TABLE — '+AWAY[CUP.playoff].name,1.8); startMatch(); }
-function startMatch(){ scoreN=0;scoreF=0;near.sup=0;near.big=0;far.sup=0;far.big=0;near.bm=0;far.bm=0;near.windT=far.windT=near.strT=far.strT=near.stagT=far.stagT=0;puck.blT=0;puck.blKind=null;foHold=false;far.plan=null;stallT=0;stallSampleT=0;stallRefX=0.5;stallRefY=AR/2;cornerT=0;lingerT=0;farRetreat=0;near.celebT=0;far.celebT=0;settle=0;graceOnServe=false;streakTeam=null;streak=0;hitstop=0;perClock=PERIOD_LEN;period=1;otSudden=false;estImg=pickVenueEst();est0=estImg?3.8:3.4;estT=est0;estTurbo=(tbl==='nachos');if(CUP.on&&(CUP.win+CUP.loss)>0)estT=Math.min(estT,2.4);/*series games 2+ = a trimmed-but-still-deliberate establish (was 1.0s = too rushed); the DROP lead-in stays generous — Joe 2026-09-01*/SFX.resume();if(!DEMO){SFX.start();menuCueDuck=Math.max(menuCueDuck,3.5);}faceoff();hint.classList.add('gone');clearTimeout(hintT); }   // game-start fanfare ducks the bed under it (no double); none in attract DEMO
+function startMatch(){ scoreN=0;scoreF=0;near.sup=0;near.big=0;far.sup=0;far.big=0;near.bm=0;far.bm=0;near.windT=far.windT=near.strT=far.strT=near.stagT=far.stagT=0;puck.blT=0;puck.blKind=null;foHold=false;far.plan=null;stallT=0;stallSampleT=0;stallRefX=0.5;stallRefY=AR/2;cornerT=0;lingerT=0;farRetreat=0;near.celebT=0;far.celebT=0;settle=0;graceOnServe=false;streakTeam=null;streak=0;hitstop=0;perClock=PERIOD_LEN;period=1;otSudden=false;estImg=pickVenueEst();est0=estImg?3.8:3.4;estT=est0;estTurbo=false;if(CUP.on&&(CUP.win+CUP.loss)>0)estT=Math.min(estT,2.4);/*series games 2+ = a trimmed-but-still-deliberate establish (was 1.0s = too rushed); the DROP lead-in stays generous — Joe 2026-09-01*/SFX.resume();if(!DEMO){SFX.start();menuCueDuck=Math.max(menuCueDuck,3.5);}faceoff();hint.classList.add('gone');clearTimeout(hintT); }   // game-start fanfare ducks the bed under it (no double); none in attract DEMO
 function endPeriod(){   // CASTLE RULES: regulation clock hit 0
   if(period<PERIODS){ period++; perClock=PERIOD_LEN; banner('PERIOD '+period+' OF '+PERIODS,1.8); state='serve'; setTimeout(()=>{ if(state==='serve') faceoff(); }, 1900); }
   else if(scoreN===scoreF){ otSudden=true; banner('OVERTIME · NEXT GOAL WINS',2.0); state='serve'; setTimeout(()=>{ if(state==='serve') faceoff(); }, 2000); }   // tie -> sudden death
@@ -3308,15 +3320,16 @@ const QA_SELALL=Q.has('qa')&&Q.has('selall');   // QA only: the arcade picker li
 const SELALL=[
   {tbl:'bee',    name:'RIVALRY',        knock:'bees',   team:'bees',   pickSide:1},   // Joe 1129: ONE Rivalry row, then the SIDE beat picks BEES or QUEENS (SIDEROWS)
   {tbl:'queens', name:'QUEENS',         knock:'queens', team:'queens', sideOnly:1},   // reached through the side beat (QA ?selall still lists it for the plate harness)
-  {tbl:'nachos', name:'THE HIGH TABLE', knock:'house',  team:'bees',   turbo:true, tag:'TURBO · THE APEX'},
+  {tbl:'nachos', name:'THE HIGH TABLE', knock:'house',  team:'bees',   turbo:true, tag:'THE APEX'},   // 1230: the TURBO tag went: normal play runs every table at the same speed (TURBO = a VIP CHALLENGE)
   {tbl:'bees',   name:'THE HONEY HOLE', knock:'bees',   team:'bees',   jail:true},
   {tbl:'throne', name:'THE THRONE ROOM',knock:'queens', team:'queens', jail:true},
-  {tbl:'bees',   name:'BEE AFRAID',     knock:'queens', team:'queens', jail:true, tag:'QUEENS @ THE HONEY HOLE'},
-  {tbl:'throne', name:'QUEENS RANSOM',  knock:'bees',   team:'bees',   jail:true, tag:'BEES @ THE THRONE ROOM'},
+  {tbl:'bees',   name:'BEE AFRAID',     knock:'queens', team:'queens', jail:true, away:true, tag:'QUEENS @ THE HONEY HOLE'},
+  {tbl:'throne', name:'QUEENS RANSOM',  knock:'bees',   team:'bees',   jail:true, away:true, tag:'BEES @ THE THRONE ROOM'},
   {tbl:'georgias', name:"GEORGIA'S", knock:'georgias', team:'bees', jail:true},
   {tbl:'killscreen', name:'CASTLE KILLSCREEN', knock:'house', team:'bees', bonus:true, tag:'BONUS · CASTLE KILLSCREEN'} ];   // secret bonus table — shows in jail, or in arcade once UNLOCKED.killscreen (beat THE HIGH TABLE)
-let SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||!s.jail)&&!s.sideOnly&&(!s.bonus||SELJAIL||UNLOCKED.killscreen));
-function rebuildSelList(){ SELLIST=SELALL.filter(s=>(SELJAIL||ALLACC||QA_SELALL||!s.jail)&&(QA_SELALL||!s.sideOnly)&&(!s.bonus||SELJAIL||UNLOCKED.killscreen)); if(selIdx>=SELLIST.length)selIdx=0; }   // re-run when a bonus table unlocks mid-run so the arcade SELECT surfaces it
+const noAway=s=>!(s.away&&ALLACC&&!SELJAIL&&!QA_SELALL);   // Joe 1230: "do we also really need the queens ransom or bee afraid if we have knocker choices?"
+let SELLIST=SELALL.filter(s=>noAway(s)&&(SELJAIL||ALLACC||!s.jail)&&!s.sideOnly&&(!s.bonus||SELJAIL||UNLOCKED.killscreen));
+function rebuildSelList(){ SELLIST=SELALL.filter(s=>noAway(s)&&(SELJAIL||ALLACC||QA_SELALL||!s.jail)&&(QA_SELALL||!s.sideOnly)&&(!s.bonus||SELJAIL||UNLOCKED.killscreen)); if(selIdx>=SELLIST.length)selIdx=0; }   // re-run when a bonus table unlocks mid-run so the arcade SELECT surfaces it
 const SELK={bees:'knocker_yellow',queens:'knocker_purple',house:'knocker_white',ice:'knocker_blue',turf:'knocker_green'};
 let selIdx=0;
 // SIDE BEAT (Joe 1129): the Rivalry row asks BEES or QUEENS before the puck (◄► picks, BLAST confirms, ↕ backs out). Each side shows

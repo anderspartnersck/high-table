@@ -2,7 +2,7 @@
    Pages/scripts: NETWORK-FIRST (a pushed update shows up on the next launch), cache as fallback offline.
    Art/audio: CACHE-FIRST, filled as the game fetches them -- one full play-through and it runs offline.
    Bump CACHE to drop everything cached by an old version. */
-const CACHE = 'high-table-side-v4-georgias-cab';   // 1230: GEORGIA'S pieces got new pixels under the same names -> drop the old art once
+const CACHE = 'high-table-side-v5-side-a';   // 1230: GEORGIA'S pieces got new pixels under the same names -> drop the old art once
 //   // 1118 X12 look: same plate file names, new pixels -> drop the cache-first art once
 const CORE = ['./', './index.html', './side.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon-180.png',
