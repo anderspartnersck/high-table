@@ -2114,16 +2114,16 @@ function fitFont(txt,weight,px,maxW){ px=Math.round(px); ctx.font=`${weight} ${p
   while(px>11 && ctx.measureText(txt).width>maxW){ px-=2; ctx.font=`${weight} ${px}px "Helvetica Neue",Arial`; } }
 function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'',team:'none'}; let _L3=0; const _Y=(a,b)=>_L3?b:a;
   ctx.save();
-  if(UI3D.sel(ctx,s.tbl,VW,VH)){ _L3=1; }   // 3D EDITION: the venue's Blender table plate
+  if(UI3D.sel(ctx,s.tbl,VW,VH)){ _L3=UI3D.sides?2:1; }   // 3D EDITION: the venue's Blender table plate
   else if(IMG.carpet){ const im=IMG.carpet,ir=im.width/im.height,br=VW/VH; let dw,dh,dx,dy; if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;} ctx.drawImage(im,dx,dy,dw,dh); ctx.fillStyle='rgba(4,3,12,.46)'; ctx.fillRect(0,0,VW,VH); }   // CARPET over the rink — the menu lives on the carpet, you transition to the table on pick
   else { ctx.fillStyle='rgba(2,2,10,.72)'; ctx.fillRect(0,0,VW,VH); }
   ctx.textAlign='center';
-  if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?Math.min(VW*0.21,VH*0.33):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,VW/2-w/2,VH*_Y(0.04,0.015),w,h);}
+  if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?(_L3>1?Math.min(VW*0.15,VH*0.27):Math.min(VW*0.21,VH*0.33)):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,_L3>1?VW*0.025:VW/2-w/2,VH*(_L3>1?0.03:_Y(0.04,0.015)),w,h);}
   const col=s.team==='bees'?'#ffe23a':s.team==='queens'?'#b14cff':s.turbo?'#ff7a1a':'#dfefff';
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
   ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6));
-  ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); ctx.fillText(s.name,VW/2,VH*_Y(0.5,0.238));
-  if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); ctx.fillText(s.tag,VW/2,VH*_Y(0.58,0.276)); }
+  ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); ctx.fillText(s.name,VW/2,VH*(_L3>1?0.085:_Y(0.5,0.238)));
+  if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); ctx.fillText(s.tag,VW/2,VH*(_L3>1?0.122:_Y(0.58,0.276))); }
   { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; if(_L3) ctx.textAlign='right'; ctx.fillText((selIdx+1)+' / '+SELLIST.length,_L3?VW*0.97:VW/2,VH*_Y(0.72,0.955)); ctx.textAlign='center';
   if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
@@ -2909,12 +2909,13 @@ const UI3D = (function(){
   // X12 (Joe 1118): the plates (title / stage / select) come in two looks. Default = X12 (saturated plate-faithful neon, deep
   // blacks); ?look=restrained = the 1112-1117 plates (sprites3d/ui_r/). The puck turntables are shared (ui/).
   const PROOT = (window.HT3D_ROOT || 'sprites3d/') + (window.HT3D_LOOK === 'restrained' ? 'ui_r/' : 'ui/');
+  const SIDES = /[?&]sides\b/.test(location.search);   // SELECT = the 3D cabinets; ?sides = each table's own SIDE A painting (Joe 1230 is weighing the switch; tools/side_plates.py)
   const I = {};
-  function ld(k, f){ if(I[k]) return I[k]; const im = new Image(); im.decoding = 'async'; im.src = (/^ui_puck_/.test(f) ? ROOT : PROOT) + f; I[k] = im; return im; }
+  function ld(k, f){ if(I[k]) return I[k]; const im = new Image(); im.decoding = 'async'; im.src = (/^ui_(puck|side)_/.test(f) ? ROOT : PROOT) + f; I[k] = im; return im; }
   function ok(im){ return !!(im && im.complete && im.naturalWidth > 0); }
   ld('title', 'ui_title.webp');
   // the SELECT plates + the stage load once the title is up (never at boot alongside the match art, never mid-match)
-  let pre = false; function preload(){ if(pre) return; pre = true; ld('stage', 'ui_stage.webp'); (META.tables || []).forEach(t => ld('sel_' + t, 'ui_sel_' + t + '.webp')); }
+  let pre = false; function preload(){ if(pre) return; pre = true; ld('stage', 'ui_stage.webp'); (META.tables || []).forEach(t => ld('sel_' + t, (SIDES ? 'ui_side_' : 'ui_sel_') + t + '.webp')); }
   let last = null;   // the last cover rect (screen px) — the puck turntable registers to it
   function rect(im, VW, VH, fit){ const ir = im.naturalWidth / im.naturalHeight, br = VW / VH; let dw, dh, dx, dy;
     if((ir > br) !== !!fit){ dh = VH; dw = VH * ir; dx = (VW - dw) / 2; dy = 0; } else { dw = VW; dh = VW / ir; dx = 0; dy = (VH - dh) / 2; }
@@ -2974,7 +2975,7 @@ const UI3D = (function(){
     ctx.drawImage(im, k * fw, 0, fw, fh, x, y, w, h); return true; }
   // warm the puck strips once the stage is up (decode off the critical path; tiny files)
   function warm(){ Object.keys(META.pucks || {}).forEach(s => ld('puck_' + s, 'ui_puck_' + s + '.webp')); }
-  return { ok: k => ok(I[k]), cover, sel, shade, stage, puck, spot, warm };
+  return { sides: SIDES, ok: k => ok(I[k]), cover, sel, shade, stage, puck, spot, warm };
 })();
 window.HT3D_UI = UI3D;
 
