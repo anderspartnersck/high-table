@@ -1927,7 +1927,7 @@ const HUDFONT='"Arial Black","Arial Bold",Impact,"Helvetica Neue",Arial,sans-ser
 const _hh=i=>{ const s=Math.sin(i*127.1+311.7)*43758.5453; return s-Math.floor(s); };
 const _brush=new Map();
 function brushLabel(text,fs,col,hot){ const key=text+'|'+fs+'|'+col+'|'+(hot?1:0); let o=_brush.get(key); if(o) return o;
-  if(_brush.size>32) _brush.clear();
+  if(_brush.size>64) _brush.clear();
   const SK=0.2, font=`italic 900 ${fs}px ${HUDFONT}`, cap=Math.round(fs*0.74);
   const m=document.createElement('canvas').getContext('2d'); m.font=font; const tw=Math.ceil(m.measureText(text).width);
   const pad=Math.ceil(fs*0.5), c=document.createElement('canvas'); c.width=tw+pad*2+Math.ceil(fs*SK); c.height=cap+pad*2;
@@ -2114,25 +2114,60 @@ function drawMenuPieces(){ const u=Math.min(VW,VH);
   knk(IMG.near,menuKB); knk(IMG.far,menuKQ); }   // bees left, queens right — with a pop on contact
 function fitFont(txt,weight,px,maxW){ px=Math.round(px); ctx.font=`${weight} ${px}px "Helvetica Neue",Arial`;   // shrink to fit maxW so long names/ads never clip the edges
   while(px>11 && ctx.measureText(txt).width>maxW){ px-=2; ctx.font=`${weight} ${px}px "Helvetica Neue",Arial`; } }
-// INFO STRIP (Joe 1230: name / speed / info above the SIDE A painting, between the selector arrows): slanted cells in the HUD's own shape
-function drawInfoStrip(cells,y,W,h){ const x=(VW-W)/2, cw=W/cells.length, sl=h*0.35; ctx.save(); ctx.shadowBlur=0; ctx.textAlign='center';
-  cells.forEach((q,i)=>{ const cx=x+i*cw, b=cw*0.96, hot=q[2]; ctx.beginPath(); ctx.moveTo(cx+sl,y); ctx.lineTo(cx+b,y); ctx.lineTo(cx+b-sl,y+h); ctx.lineTo(cx,y+h); ctx.closePath();
-    ctx.fillStyle='rgba(6,5,14,.82)'; ctx.fill(); ctx.lineWidth=Math.max(1.5,VH*0.003); ctx.strokeStyle=hot?'#ffe23a':'#ff3fae'; ctx.stroke();
-    ctx.fillStyle='#9fb6c8'; fitFont(q[0],800,h*0.25,cw*0.75); ctx.fillText(q[0],cx+b*0.5,y+h*0.36); ctx.fillStyle=hot?'#ffe23a':'#fff'; fitFont(q[1],900,h*0.40,cw*0.78); ctx.fillText(q[1],cx+b*0.5,y+h*0.80); });
+// INFO BOXES (Joe 1230: "lets get gfx for them that match the game look"): the BLAST / GET BIG plate's own parts -- dark glass, table-colour rim, the
+//   brush lettering -- each with an icon popping out of the frame and the segmented meter SAYING the fact (speed gauge, CPU level, goals to win, mode).
+const PICKCOL={bee:'#ffe23a',queens:'#b14cff',bees:'#ffb52e',throne:'#b14cff',georgias:'#ff3fae',nachos:'#b8f03a',killscreen:'#7f8bff'};
+function pickOpp(s){ const a=s.knock, pr=TABLE_PAIR[s.tbl]; return (a==='house'||a==='white'||!pr)?'turf':pairOpp(pr,a,s.team); }   // the knocker the CPU will hold on this pick
+function infoIcon(k,cx,cy,r,col,s){ const pic=(im,f)=>{ if(!(im&&im.complete&&im.naturalWidth)) return; const q=im.naturalWidth/im.naturalHeight, h=q>1?2*r*f/q:2*r*f; ctx.drawImage(im,cx-h*q/2,cy-h/2,h*q,h); };
+  ctx.save();
+  if(k==='cpu') pic(CFG_KIMG[pickOpp(s)],1.25);
+  else if(k==='you') pic(CFG_KIMG[s.knock==='house'?'white':s.knock],1.25);
+  else if(k==='cup') pic(CUPIMG,1.3);
+  else if(k==='castle') pic(CKLOGO,1.05);
+  else if(k==='lamp'){ const on=0.5+0.5*Math.sin(clock*5);                               // the goal light
+    const hg=ctx.createRadialGradient(cx,cy-r*0.15,r*0.2,cx,cy-r*0.15,r*1.35); hg.addColorStop(0,`rgba(255,50,40,${(0.45+0.35*on).toFixed(2)})`); hg.addColorStop(1,'rgba(255,30,30,0)'); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(cx,cy-r*0.15,r*1.35,0,6.2832); ctx.fill();
+    ctx.lineWidth=Math.max(2,r*0.14); ctx.strokeStyle='#07060c'; const g=ctx.createLinearGradient(cx-r*0.6,0,cx+r*0.6,0); g.addColorStop(0,'#8e0c12'); g.addColorStop(0.35,on>0.5?'#ff7a6a':'#ff3b35'); g.addColorStop(1,'#7a0a10');
+    ctx.beginPath(); ctx.moveTo(cx-r*0.56,cy+r*0.42); ctx.lineTo(cx-r*0.56,cy-r*0.15); ctx.arc(cx,cy-r*0.15,r*0.56,Math.PI,0); ctx.lineTo(cx+r*0.56,cy+r*0.42); ctx.closePath(); ctx.stroke(); ctx.fillStyle=g; ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(cx-r*0.36,cy-r*0.30,r*0.13,r*0.58); ctx.beginPath(); ctx.rect(cx-r*0.78,cy+r*0.42,r*1.56,r*0.34); ctx.stroke(); ctx.fillStyle='#c9ccd6'; ctx.fill(); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(cx-r*0.78,cy+r*0.60,r*1.56,r*0.16); }
+  else if(k==='coin'){ ctx.translate(cx,cy); ctx.scale(Math.max(0.25,Math.abs(Math.cos(clock*1.6))),1); ctx.lineWidth=Math.max(2,r*0.16); ctx.strokeStyle='#07060c'; ctx.beginPath(); ctx.arc(0,0,r*0.86,0,6.2832); ctx.stroke(); const g=ctx.createLinearGradient(0,-r,0,r); g.addColorStop(0,'#fff3a8'); g.addColorStop(0.45,'#ffcf2a'); g.addColorStop(1,'#a86a08'); ctx.fillStyle=g; ctx.fill();
+    ctx.lineWidth=Math.max(1,r*0.07); ctx.strokeStyle='rgba(90,50,0,.7)'; ctx.beginPath(); ctx.arc(0,0,r*0.66,0,6.2832); ctx.stroke(); ctx.fillStyle='#5a3200'; ctx.beginPath(); [[-.4,.3],[-.46,-.22],[-.2,.02],[0,-.36],[.2,.02],[.46,-.22],[.4,.3]].forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*r,p[1]*r)); ctx.closePath(); ctx.fill(); }
+  else if(window.PuckArt){ const n=k==='turbo'?4:k==='heavy'?0:2; ctx.strokeStyle=col; ctx.lineCap='round';      // SPEED: the white puck with its speed lines
+    for(let i=0;i<n;i++){ const yy=cy-r*0.30+i*r*(n>2?0.24:0.42), L=r*(0.55+0.35*Math.sin(clock*9+i*2)); ctx.globalAlpha=0.85; ctx.lineWidth=Math.max(1.5,r*0.10); ctx.beginPath(); ctx.moveTo(cx-r*0.75,yy); ctx.lineTo(cx-r*0.75-L,yy); ctx.stroke(); }
+    ctx.globalAlpha=1; PuckArt.draw(ctx,cx+(n?r*0.12:0),cy,r*(k==='heavy'?1.0:0.82),{style:'lit',t:clock,spin:clock*(k==='turbo'?9:3),blk:true}); }
   ctx.restore(); }
-function selCells(s){ const on=CUP.on||TIMED, mode=TIMED?'CASTLE RULES':(CUP.on?RAISE[CUP.variant].name:'EXHIBITION');   // what this pick really plays like
-  return [['SPEED','NORMAL'],['CPU',CUP.on?'CLIMBS':DIFFS[DIFF].n],TIMED?['CLOCK',PERIODS+' PERIODS']:(CUP.on?['SERIES','BEST OF '+(SERIES_WINS*2-1)]:['FIRST TO','7']),[TOUCHUI?'MODE · SWIPE ↕':'MODE · ↕',mode,on]]; }
-function drawSelectHead(s,col){ const n=VH*0.066, ny=VH*0.088;   // the SIDE A pick screen's header: ◄ NAME ►, then the strip
+function drawInfoStrip(cells,y,W,h,col,s){ const n=cells.length, gapX=W*0.014, cw=(W-gapX*(n-1))/n, x=(VW-W)/2, K=0.25;
+  const para=(x0,y0,w,hh)=>{ ctx.beginPath(); ctx.moveTo(x0+K*hh,y0); ctx.lineTo(x0+w,y0); ctx.lineTo(x0+w-K*hh,y0+hh); ctx.lineTo(x0,y0+hh); ctx.closePath(); };
+  ctx.save(); ctx.shadowBlur=0;
+  cells.forEach((q,i)=>{ const cx=x+i*(cw+gapX), c=q.col||col;
+    para(cx,y,cw,h); ctx.strokeStyle=c; ctx.globalAlpha=0.16; ctx.lineWidth=h*0.10; ctx.stroke(); ctx.globalAlpha=1;
+    const pg=ctx.createLinearGradient(0,y,0,y+h); pg.addColorStop(0,'rgba(30,24,48,.94)'); pg.addColorStop(0.5,'rgba(10,8,20,.94)'); pg.addColorStop(1,'rgba(3,3,8,.94)'); ctx.fillStyle=pg; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.9)'; ctx.stroke();
+    para(cx+1.5,y+1.5,cw-3,h-3); ctx.lineWidth=Math.max(1.5,h*0.022); ctx.strokeStyle=c; ctx.stroke();
+    const r=h*0.36, ix=cx+h*0.50, tx=cx+h*1.02, tr=cx+cw-h*0.24, tw=tr-tx;            // icon | word column
+    infoIcon(q.icon,ix,y+h*0.47,r,c,s);
+    ctx.textAlign='left'; ctx.fillStyle='#b9c6d6'; let hs=h*0.155; ctx.font=`italic 900 ${hs}px ${HUDFONT}`; const mw=ctx.measureText(q.t).width; if(mw>tw){ hs*=tw/mw; ctx.font=`italic 900 ${hs}px ${HUDFONT}`; } ctx.fillText(q.t,tx+h*0.03,y+h*0.215);
+    let fs=Math.round(h*0.31), L=brushLabel(q.v,fs,c,false); if(L.tw>tw-fs*0.25){ fs=Math.max(7,Math.floor(fs*(tw-fs*0.25)/L.tw)); L=brushLabel(q.v,fs,c,false); }
+    const cap=h*0.31*0.74; ctx.drawImage(L.c,tx+fs*0.12-L.ox,y+h*0.335+(cap-L.cap)/2-L.oy);
+    const m=q.n, bx=tx-h*0.05, by=y+h*0.705, bh=h*0.15, bw=tr-bx-h*0.02, sg=bw/m;       // the meter: m slanted segments
+    for(let j=0;j<m;j++){ const lit=q.at!=null?j===q.at:(j+1)<=q.f*m+0.001, x0=bx+j*sg; para(x0,by,sg*0.90+K*bh*0.4,bh);
+      if(lit){ const g=ctx.createLinearGradient(0,by,0,by+bh); g.addColorStop(0,'#ffffff'); g.addColorStop(0.22,c); g.addColorStop(0.72,c); g.addColorStop(1,'rgba(0,0,0,.6)'); ctx.fillStyle=g; } else ctx.fillStyle='rgba(255,255,255,.10)';
+      ctx.fill(); ctx.lineWidth=1; ctx.strokeStyle='rgba(0,0,0,.85)'; ctx.stroke(); } });
+  ctx.restore(); }
+function selCells(s){ const mode=TIMED?'CASTLE RULES':(CUP.on?RAISE[CUP.variant].name:'EXHIBITION'), mi=TIMED?2:(CUP.on?1:0);   // what this pick really plays like
+  return [{icon:'speed',t:'SPEED',v:'NORMAL',n:10,f:0.5},
+    CUP.on?{icon:'cpu',t:'CPU',v:'CLIMBS',n:3,f:(1+Math.floor(clock*1.5)%3)/3}:{icon:'cpu',t:'CPU',v:DIFFS[DIFF].n,n:3,f:(DIFF+1)/3},
+    TIMED?{icon:'lamp',t:'CLOCK',v:PERIODS+' PERIODS',n:PERIODS,f:1}:CUP.on?{icon:'lamp',t:'SERIES',v:'BEST OF '+(SERIES_WINS*2-1),n:SERIES_WINS*2-1,f:1}:{icon:'lamp',t:'GOALS TO WIN',v:'FIRST TO 7',n:7,f:1},
+    {icon:mi===2?'castle':mi===1?'cup':'you',t:TOUCHUI?'MODE · SWIPE ↕':'MODE ↕',v:mode,n:3,at:mi}]; }
+function drawSelectHead(s,col0){ const col=PICKCOL[s.tbl]||col0, n=VH*0.066, ny=VH*0.080;   // the SIDE A pick screen's header: ◄ NAME ►, then the boxes
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=24; fitFont(s.name,900,n,VW*0.44); ctx.fillText(s.name,VW/2,ny);
   ctx.fillStyle=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(n*0.95)}px "Helvetica Neue",Arial`; ctx.fillText('◄',VW*0.235,ny); ctx.fillText('►',VW*0.765,ny);
-  drawInfoStrip(selCells(s),VH*0.118,VW*0.60,VH*0.074); }
+  drawInfoStrip(selCells(s),VH*0.108,Math.min(VW*0.80,VH*1.30),VH*0.112,col,s); ctx.textAlign='center'; }
 function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'',team:'none'}; let _L3=0; const _Y=(a,b)=>_L3?b:a;
   ctx.save();
   if(UI3D.sel(ctx,s.tbl,VW,VH)){ _L3=UI3D.sides?2:1; }   // 3D EDITION: the venue's Blender table plate
   else if(IMG.carpet){ const im=IMG.carpet,ir=im.width/im.height,br=VW/VH; let dw,dh,dx,dy; if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;} ctx.drawImage(im,dx,dy,dw,dh); ctx.fillStyle='rgba(4,3,12,.46)'; ctx.fillRect(0,0,VW,VH); }   // CARPET over the rink — the menu lives on the carpet, you transition to the table on pick
   else { ctx.fillStyle='rgba(2,2,10,.72)'; ctx.fillRect(0,0,VW,VH); }
   ctx.textAlign='center';
-  if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?(_L3>1?Math.min(VW*0.15,VH*0.27):Math.min(VW*0.21,VH*0.33)):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,_L3>1?VW*0.025:VW/2-w/2,VH*(_L3>1?0.03:_Y(0.04,0.015)),w,h);}
+  if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?(_L3>1?Math.min(VW*0.105,VH*0.19):Math.min(VW*0.21,VH*0.33)):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,_L3>1?VW*0.025:VW/2-w/2,VH*(_L3>1?0.008:_Y(0.04,0.015)),w,h);}
   const col=s.tbl==='georgias'?'#ff3fae':s.team==='bees'?'#ffe23a':s.team==='queens'?'#b14cff':'#dfefff';
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
   if(_L3>1) drawSelectHead(s,col); else { ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6)); }
