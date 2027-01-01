@@ -464,13 +464,19 @@ const SFX=(()=>{ const lib={},names=['slap','bomb','wave_off','bees_goal','queen
   function play(n,v){const s=lib[n];if(!s)return;
     if(MUSCUE[n]){ try{ if(Music.cue(n,s,(v==null?0.6:v)*M)) return; }catch(e){} }   // MUSIC CUE (Joe 1117 "cue overlap"): one cue voice, owned by Music -- a new cue fades the old one + the bed ducks for as long as the cue sounds
     if(SOLOSET[n]){ if(solo[n]){ try{solo[n].pause();}catch(e){} } const c=s.cloneNode(); c.volume=(v==null?0.6:v)*M; solo[n]=c; try{c.play();}catch(e){} return; }   // SOLO: restart, never stack
-    if(sfxLast[n]!=null&&clock-sfxLast[n]<0.05)return; sfxLast[n]=clock; try{const c=s.cloneNode();c.volume=(v==null?0.6:v)*M;c.play();}catch(e){}}
+    if(sfxLast[n]!=null&&clock-sfxLast[n]<0.05)return; sfxLast[n]=clock; if(playBuf(n,(v==null?0.6:v)*M)) return; try{const c=s.cloneNode();c.volume=(v==null?0.6:v)*M;c.play();}catch(e){}}
   function actx(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}return ac;}
   function resume(){const c=actx();if(c&&c.state==='suspended')c.resume();}
   // PHONE 1129 (Joe: "the audio is a cacophony on the phone, lots of cues and sfx play when you click"): a phone's AudioContext stays
   //   SUSPENDED until the first tap, and every synth sound scheduled meanwhile (the boot ident's hits, bee/queen stings, clacks) was
   //   QUEUED on its frozen clock -- the first tap released them all at once. live() = the context only while it is RUNNING.
   function live(){const c=actx();return (c&&c.state==='running')?c:null;}
+  // HIT SOUNDS FROM MEMORY (1231, Joe: "slow on iphone, especially following a blast"): every slap / bomb used to clone an <audio> element, and Safari
+  //   stalls 50-300 ms setting one up. They are decoded once and fired as buffers; until that is ready (or from a file) the old way still plays.
+  const BUF={};
+  if(/^http/.test(location.protocol)) for(const n of ['slap','bomb']){ try{ fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ const c=b&&actx(); if(c) c.decodeAudioData(b,d=>{ BUF[n]=d; },()=>{}); }).catch(()=>{}); }catch(e){} }
+  function playBuf(n,vol){ const c=BUF[n]&&live(); if(!c) return false; if(!(vol>0)) return true;
+    try{ const q=c.createBufferSource(), g=c.createGain(); q.buffer=BUF[n]; g.gain.value=Math.min(1,vol); q.connect(g).connect(c.destination); q.start(); return true; }catch(e){ return false; } }
   function noise(dur,f0,f1,peak,type){const c=live();if(!c)return;const t=c.currentTime,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.Q.value=0.6;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak*M,t+0.1);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+dur);}
   function tone(f0,f1,t0,a,d,peak,type){const c=live();if(!c||!c.createOscillator)return;try{const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t0);if(f1!=null)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t0+a+d);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*M),t0+a);g.gain.exponentialRampToValueAtTime(0.0001,t0+a+d);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+a+d+0.05);}catch(e){}}
   // BEES = buzz + sting (short, prickly). QUEENS = angelic HAAA + low WOOOM (radiant).
@@ -2619,6 +2625,19 @@ function drawBoot(){ const t=bootT, cx=VW/2, cy=VH*0.5, u=Math.min(VW,VH);
       ctx.save(); ctx.globalAlpha=Math.min(1,dk*1.6); ctx.shadowColor='rgba(0,0,0,0.85)'; ctx.shadowBlur=26; ctx.drawImage(TITLE,cx-w/2,ty,w,h); ctx.restore(); }   // the LOGO assembles (matches drawSplash -> seamless)
   }
   ctx.restore(); }
+// PERF 1231 (Joe: "slow on iphone, especially following a blast"): the painted table is 6400x4267 (109 MB decoded) and was scaled down again EVERY
+//   frame. It is now scaled ONCE to the size on screen and that copy is drawn. Render-only: the sim never sees it.
+const SHAKEK={hit:0.2,goal:0.4,max:8};   // how much of each shake reaches the screen (1 = as before): hits in play | goals and after
+const _bgF={im:null,w:0,h:0,c:null};
+function bgFit(im,dw,dh){ const w=Math.round(dw*DPR), h=Math.round(dh*DPR);
+  if(!im.naturalWidth||w<1||h<1||w>=im.naturalWidth) return im;   // a canvas, or already no bigger than the screen: as it was
+  if(_bgF.im!==im||_bgF.w!==w||_bgF.h!==h){ const c=_bgF.c||(_bgF.c=document.createElement('canvas')); c.width=w; c.height=h; const g=c.getContext('2d'); if(!g) return im;
+    g.imageSmoothingQuality='high'; g.drawImage(im,0,0,w,h); _bgF.im=im; _bgF.w=w; _bgF.h=h; }
+  return _bgF.c; }
+// The hit flash strip is a pixel-edited canvas, which Safari keeps in ordinary memory and hands to the graphics chip again on every draw. A plain copy
+//   per picture of the strip (made once) stays on the graphics side.
+function stripFrame(im,fr,n){ const a=im._fr||(im._fr=[]); if(a[fr]) return a[fr]; const w=Math.floor(im.width/n), c=document.createElement('canvas'); c.width=w; c.height=im.height;
+  c.getContext('2d').drawImage(im,fr*w,0,w,im.height,0,0,w,im.height); return (a[fr]=c); }
 /* ===== LAB3D — 3D-rendered knocker + puck frames (3D PIPELINE/games/high-table, 2026-10-24) =====================
  * Inlined by tools/make_lab.py into a COPY of side.html, inside its IIFE, just before draw(). RENDER-ONLY: it reads
  * sim state (near/far/puck, celebPose, knockDef, project, depth, kgain via easeDG) and never writes any of it,
@@ -3073,12 +3092,12 @@ function draw(){
   if(state==='inter'){ drawInter(); return; }     // ATTRACT REEL interstitial cinematic owns the frame
   if(state==='board'){ drawBoard(); return; }     // ATTRACT REEL leaderboard owns the frame
   if(state==='config'){ drawConfig(); return; }   // JAILBREAK custom-match picker owns the frame
-  ctx.save(); if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  ctx.save(); if(shake>0){ const _sk=Math.min(SHAKEK.max,shake*(state==='play'?SHAKEK.hit:SHAKEK.goal)); ctx.translate((Math.random()-.5)*_sk,(Math.random()-.5)*_sk); }   // Joe 1231: far less whole-screen shake on hits
   if(ZOOM!==1){ctx.translate(VW/2,VH*0.55);ctx.scale(ZOOM,ZOOM);ctx.translate(-VW/2,-VH*0.55);}
   {const _menu=(state==='title'||state==='select'), _bg=(state==='title'&&UI3D.ok('title'))?null:((_menu&&IMG.carpet)?IMG.carpet:IMG.bg); if(state==='title'&&UI3D.cover(ctx,'title',VW,VH)){}   // menu lives on the neutral CARPET; the real table only appears in-game (you transition into it)
    if(_bg){const ir=_bg.width/_bg.height,br=VW/VH;let dw,dh,dx,dy;if(TMODE&&!_menu){ctx.fillStyle='#05050c';ctx.fillRect(0,0,VW,VH);if(ir>br){const zw=DPAD?Math.min(ir/br,1.17):1;dw=VW*zw;dh=dw/ir;dx=(VW-dw)/2;dy=(VH-dh)/2;}else{dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}}else if(ir>br){dh=VH;dw=VH*ir;dx=(VW-dw)/2;dy=0;}else{dw=VW;dh=VW/ir;dx=0;dy=(VH-dh)/2;
      if(!_menu) dy=sbCropDy(dy,dh);}   // WIDESCREEN: the cover crop ate the top of the painted scoreboard (Throne's vanished) -> slide down to show it
-   ctx.drawImage(_bg,dx,dy,dw,dh);if(!_menu){BG.dx=dx;BG.dy=dy;BG.dw=dw;BG.dh=dh;BG.ok=true;}}
+   ctx.drawImage(bgFit(_bg,dw,dh),dx,dy,dw,dh);if(!_menu){BG.dx=dx;BG.dy=dy;BG.dw=dw;BG.dh=dh;BG.ok=true;}}
    else if(!(state==='title'&&UI3D.ok('title'))){ctx.fillStyle='#0a0618';ctx.fillRect(0,0,VW,VH);}}
   if(state!=='title'&&state!=='select'&&state!=='boot'){ const _g=tbl==='georgias'; goalGlow(0.0,_g?'#bfefff':tcol(PTEAM)); goalGlow(1.0,_g?'#ff3fae':tcol(OTEAM)); }   // GEORGIA'S is neutral: mirror silver near, club pink far (the Rivalry gold/purple fought the room)
     // goal mouths follow the TEAMS (near=PTEAM/far=OTEAM), not a fixed gold/purple — correct on reversed RIVALRY sides
@@ -3117,8 +3136,8 @@ function draw(){
   }
   if(L3.ON) L3.badge(); blastTell(far,FG); blastTell(near,NG);   // RESET 1128: the BLAST wind-up ring, both ends (outside the 3D swap so the 3D edition draws it too)   // CHARGED tell — flare on fill, then an intermittent pulse (not an always-on rim)
   }
-  for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.t+=0.016;const k=g.t/g.life;if(k>=1){ghosts.splice(i,1);continue;}const im=STRIKE[g.team];if(im&&k<0.8&&!FXB.low){const fr=Math.min(STRIKE.frames-1,Math.floor(k*STRIKE.frames)),fw=im.width/STRIKE.frames,pp=project(g.tx,g.ty),d=depth(g.ty)*g.sc*Math.min(VW,VH)*0.78;ctx.save();ctx.globalAlpha=Math.max(0,1-k*0.3)*0.85*Math.min(1,(0.8-k)*6);ctx.drawImage(im,fr*fw,0,fw,im.height,pp[0]-d/2,pp[1]-d*0.55,d,d);ctx.restore();}}   // strike ghost, normal composite (no white bloom). PERF 1117: 18% smaller (it is a near-full-height sprite = the biggest overdraw on a rally), gone at 80% of its life, skipped when the frame budget is blown; the pool ages as before
-  for(let i=celes.length-1;i>=0;i--){const c=celes[i];c.t+=0.016;const k=c.t/c.life;if(k>=1){celes.splice(i,1);continue;}const im=CELE[c.team];if(im){const fr=Math.min(CELE.frames-1,Math.floor(k*CELE.frames)),fw=im.width/CELE.frames,pp=project(c.tx,c.ty),d=depth(c.ty)*Math.min(VW,VH)*1.7;ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.drawImage(im,fr*fw,0,fw,im.height,pp[0]-d/2,pp[1]-d*0.6,d,d);ctx.restore();}}
+  for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.t+=0.016;const k=g.t/g.life;if(k>=1){ghosts.splice(i,1);continue;}const im=STRIKE[g.team];if(im&&k<0.8&&!FXB.low){const fr=Math.min(STRIKE.frames-1,Math.floor(k*STRIKE.frames)),fw=im.width/STRIKE.frames,pp=project(g.tx,g.ty),d=depth(g.ty)*g.sc*Math.min(VW,VH)*0.78;ctx.save();ctx.globalAlpha=Math.max(0,1-k*0.3)*0.85*Math.min(1,(0.8-k)*6);ctx.drawImage(stripFrame(im,fr,STRIKE.frames),pp[0]-d/2,pp[1]-d*0.55,d,d);ctx.restore();}}   // strike ghost, normal composite (no white bloom). PERF 1117: 18% smaller (it is a near-full-height sprite = the biggest overdraw on a rally), gone at 80% of its life, skipped when the frame budget is blown; the pool ages as before
+  for(let i=celes.length-1;i>=0;i--){const c=celes[i];c.t+=0.016;const k=c.t/c.life;if(k>=1){celes.splice(i,1);continue;}const im=CELE[c.team];if(im){const fr=Math.min(CELE.frames-1,Math.floor(k*CELE.frames)),fw=im.width/CELE.frames,pp=project(c.tx,c.ty),d=depth(c.ty)*Math.min(VW,VH)*1.7;ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.drawImage(stripFrame(im,fr,CELE.frames),pp[0]-d/2,pp[1]-d*0.6,d,d);ctx.restore();}}
   fxBudget();   // PERF 1117: which contact puffs/sparks get DRAWN (render-only; the pool below ages + expires exactly as before)
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=0.016;const k=f.t/f.life;if(k>=1){fx.splice(i,1);continue;}
     if(f.dot){f.tx+=(f.vx||0)*0.016;f.ty+=(f.vy||0)*0.016;f.vx*=0.9;f.vy*=0.9; if(f._v!==1||k>FXB.dotLife) continue;   // a budgeted puff, short-lived
