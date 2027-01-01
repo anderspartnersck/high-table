@@ -2199,7 +2199,7 @@ function selCells(s){ const mode=TIMED?'CASTLE RULES':(CUP.on?RAISE[CUP.variant]
     {icon:mi===2?'castle':mi===1?'cup':'you',t:TOUCHUI?'MODE · SWIPE ↕':'MODE ↕',v:mode,n:3,at:mi}]; }
 function drawSelectHead(s,col0){ const col=PICKCOL[s.tbl]||col0, n=VH*0.066, ny=VH*0.080;   // the SIDE A pick screen's header: ◄ NAME ►, then the boxes
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=24; fitFont(s.name,900,n,VW*0.44); ctx.fillText(s.name,VW/2,ny);
-  ctx.fillStyle=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(n*0.95)}px "Helvetica Neue",Arial`; ctx.fillText('◄',VW*0.235,ny); ctx.fillText('►',VW*0.765,ny);
+  ctx.fillStyle=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(n*0.95)}px "Helvetica Neue",Arial`; if(!TOUCHUI){ ctx.fillText('◄',VW*0.235,ny); ctx.fillText('►',VW*0.765,ny); }
   drawInfoStrip(selCells(s),VH*0.108,Math.min(VW*0.80,VH*1.30),VH*0.112,col,s); ctx.textAlign='center'; }
 function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'',team:'none'}; let _L3=0; const _Y=(a,b)=>_L3?b:a;
   ctx.save();
@@ -2210,14 +2210,15 @@ function drawSelect(){ const s=(typeof SELLIST!=='undefined'&&curSel())||{name:'
   if(TITLE.complete&&TITLE.naturalWidth){const w=_L3?(_L3>1?Math.min(VW*0.105,VH*0.19):Math.min(VW*0.21,VH*0.33)):Math.min(VW*0.46,VH*0.72),h=w*TITLE.naturalHeight/TITLE.naturalWidth;ctx.drawImage(TITLE,_L3>1?VW*0.025:VW/2-w/2,VH*(_L3>1?0.008:_Y(0.04,0.015)),w,h);}
   const col=s.tbl==='georgias'?'#ff3fae':s.team==='bees'?'#ffe23a':s.team==='queens'?'#b14cff':'#dfefff';
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=10; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
-  if(_L3>1) drawSelectHead(s,col); else { ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6)); }
+  if(_L3>1) drawSelectHead(s,col); if(TOUCHUI) drawPickArrows(col); else if(_L3<2){ ctx.fillText('◄',VW*_Y(0.15,0.07),VH*_Y(0.5,0.6)); ctx.fillText('►',VW*_Y(0.85,0.93),VH*_Y(0.5,0.6)); }
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=28; fitFont(s.name,900,VH*_Y(0.088,0.062),VW*0.64); if(_L3<2) ctx.fillText(s.name,VW/2,VH*_Y(0.5,0.238));
   if(s.tag){ ctx.fillStyle=col; ctx.shadowBlur=6; fitFont(s.tag,800,VH*_Y(0.03,0.024),VW*0.7); if(_L3<2) ctx.fillText(s.tag,VW/2,VH*_Y(0.58,0.276)); }
   { const on=CUP.on||TIMED; ctx.fillStyle=on?'#ffe23a':'#9fb6c8'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=on?12:0; const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'   (SWIPE ↕)':'   (C / ↕ STICK)'); fitFont(mc,800,VH*_Y(0.03,0.022),VW*0.9); if(_L3<2) ctx.fillText(mc,VW/2,VH*_Y(0.66,0.955)); }
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; if(_L3) ctx.textAlign='right'; ctx.fillText((selIdx+1)+' / '+SELLIST.length,_L3?VW*0.97:VW/2,VH*_Y(0.72,0.955)); ctx.textAlign='center';
-  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
+  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*_Y(0.045,0.036))}px "Helvetica Neue",Arial`; ctx.fillText(selPhase==='side'?(TOUCHUI?'◄ PICK YOUR SIDE ►   ·   TAP THE MIDDLE':'◄ PICK YOUR SIDE ►   ·   PUSH BLAST'):(TOUCHUI?'SWIPE OR TAP ◄ ►   ·   TAP THE MIDDLE TO PLAY':'◄ STICK ►   ·   PUSH BLAST TO PLAY'),VW/2,VH*_Y(0.82,0.912)); }
+  if(selPhase==='side'&&TOUCHUI){ ctx.fillStyle='#eaf6ff'; ctx.shadowBlur=0; fitFont('TAP HERE OR SWIPE UP TO GO BACK',800,VH*0.036,VW*0.72); ctx.fillText('TAP HERE OR SWIPE UP TO GO BACK',VW/2,VH*0.965); }
   if(selPhase==='venue'&&!CAMP&&state==='select'){ const on=CUP.on||TIMED, m=TIMED?'CASTLE RULES':CUP.on?RAISE[CUP.variant].name:'EXHIBITION';   // MODE LINE (Joe 1231: "I had a hard time seeing that swipe up controls mode change"): steady, at the bottom of the screen, says what you are on
-    ctx.fillStyle=on?'#ffe23a':'#eaf6ff'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=12; fitFont((TOUCHUI?'↕ SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,800,VH*0.036,VW*0.72); ctx.fillText((TOUCHUI?'↕ SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,VW/2,VH*0.965); }
+    ctx.fillStyle=on?'#ffe23a':'#eaf6ff'; ctx.shadowColor=on?'#ff37c7':'#27f6ff'; ctx.shadowBlur=12; fitFont((TOUCHUI?'TAP HERE OR SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,800,VH*0.036,VW*0.72); ctx.fillText((TOUCHUI?'TAP HERE OR SWIPE UP TO CHANGE MODE':'↕ STICK OR C TO CHANGE MODE')+'   ·   '+m,VW/2,VH*0.965); }
   ctx.restore(); }
 // PUCK beat (second half of the cold-open SELECT): pick the puck the DROP squashes into. Big spinning PuckArt
 //   preview, cycled ◄►; stick ↕ / Up-Down backs out to the TABLE beat. Lives on the same carpet as drawSelect.
@@ -2235,11 +2236,11 @@ function drawPuck(){ const _kn=selPhase==='knock', _ks=_kn?selKnocks():null, P=_
   else if(_stg&&window.PuckArt&&UI3D.spot()){ const sp=UI3D.spot(); PuckArt.draw(ctx,sp.x,sp.y-sp.r*0.12,sp.r,{style:P.k,t:clock,spin:clock*3,blk:true}); }   // a style with no 3D model (ENERGY): the 2D chip on the same spot
   else if(window.PuckArt){ ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=44; PuckArt.draw(ctx,VW/2,VH*0.45,Math.min(VW,VH)*0.135,{style:P.k,t:clock,spin:clock*3,blk:true}); ctx.restore(); }   // preview the TRUE style (white 'lit' reads white, not the pink 'classic')
   ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=12; ctx.font=`900 ${Math.round(VH*0.06)}px "Helvetica Neue",Arial`;
-  ctx.fillText('◄',VW*0.2,VH*0.46); ctx.fillText('►',VW*0.8,VH*0.46);
+  if(TOUCHUI) drawPickArrows(col); else { ctx.fillText('◄',VW*0.2,VH*0.46); ctx.fillText('►',VW*0.8,VH*0.46); }
   ctx.fillStyle='#fff'; ctx.shadowColor=col; ctx.shadowBlur=26; fitFont(P.n,900,VH*0.078,VW*0.5); ctx.fillText(P.n,VW/2,VH*0.66);
   ctx.fillStyle='#7f97a8'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.024)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?(knockIdx+1)+' / '+_ks.length:(puckIdx+1)+' / '+CFG_PUCKS.length,VW/2,VH*0.72);
-  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE':'◄ STICK ►   ·   PUSH BLAST'):(TOUCHUI?'TAP ◄ ►   ·   TAP THE MIDDLE — DROP IT':'◄ STICK ►   ·   PUSH BLAST — DROP IT'),VW/2,VH*0.82); }
-  ctx.fillStyle='#5f7484'; ctx.shadowBlur=0; ctx.font=`700 ${Math.round(VH*0.02)}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'SWIPE ↕ — BACK':'↕ STICK — BACK',VW/2,VH*0.885);
+  if(Math.floor(clock*1.8)%2===0){ ctx.fillStyle='#ffe23a'; ctx.shadowColor='#ff37c7'; ctx.shadowBlur=16; ctx.font=`800 ${Math.round(VH*0.045)}px "Helvetica Neue",Arial`; ctx.fillText(_kn?(TOUCHUI?'SWIPE OR TAP ◄ ►   ·   TAP THE MIDDLE':'◄ STICK ►   ·   PUSH BLAST'):(TOUCHUI?'SWIPE OR TAP ◄ ►   ·   TAP THE MIDDLE — DROP IT':'◄ STICK ►   ·   PUSH BLAST — DROP IT'),VW/2,VH*0.82); }
+  ctx.fillStyle=TOUCHUI?'#eaf6ff':'#5f7484'; ctx.shadowBlur=0; ctx.font=`${TOUCHUI?800:700} ${Math.round(VH*(TOUCHUI?0.036:0.02))}px "Helvetica Neue",Arial`; ctx.fillText(TOUCHUI?'TAP HERE OR SWIPE UP TO GO BACK':'↕ STICK — BACK',VW/2,VH*(TOUCHUI?0.935:0.885));
   ctx.restore(); }
 // STYLIZED TRANSITION overlay (drawn on the VISIBLE canvas over the blit): skewed CARPET WIPE curtain carrying
 //   ben-day/halftone COMIC cut-out dots + hard ink edges (Spider-Verse) and a 70s op-art hue-cycle. Swap @ peak.
@@ -3193,7 +3194,7 @@ function draw(){
       coinY=VH*0.80;
     } else {
       // CLEAN insert-coin spread across the whole screen: logo TOP, rally in the open middle, prompts at the BOTTOM.
-      {const on=CUP.on||TIMED;ctx.fillStyle=on?'#ffe23a':'#7f97a8';ctx.shadowColor=on?'#ff37c7':'#27f6ff';ctx.shadowBlur=on?10:0;const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'    (SWIPE ↕)':'    (C / ↕)');fitFont(mc,800,VH*0.026,VW*0.9);ctx.fillText(mc,VW/2,VH*0.88);}
+      {const on=CUP.on||TIMED;ctx.fillStyle=on?'#ffe23a':'#7f97a8';ctx.shadowColor=on?'#ff37c7':'#27f6ff';ctx.shadowBlur=on?10:0;const mc=(TIMED?'★ CASTLE RULES':(CUP.on?'★ '+RAISE[CUP.variant].name:'EXHIBITION'))+(TOUCHUI?'':'    (C / ↕)');fitFont(mc,800,VH*0.026,VW*0.9);ctx.fillText(mc,VW/2,VH*0.88);}
       coinY=VH*0.80;
     }
     if(Math.floor(clock*1.8)%2===0){ctx.fillStyle='#ffe23a';ctx.shadowColor='#ff37c7';ctx.shadowBlur=16;ctx.font=`800 ${Math.round(VH*0.04)}px "Helvetica Neue",Arial`;ctx.fillText(CAMP?(campCleared>=4?(TOUCHUI?'▸ TAP · OLD-TYME FREEPLAY ◂':'▸ PUSH BLAST · OLD-TYME FREEPLAY ◂'):(TOUCHUI?'▸ TAP · BEGIN THE CLIMB ◂':'▸ PUSH BLAST · BEGIN THE CLIMB ◂')):(TOUCHUI?'▸ TAP TO START ◂':'▸ INSERT COIN · PUSH BLAST TO START ◂'),VW/2,coinY);}ctx.restore();}
@@ -3598,7 +3599,15 @@ function goFullscreen(){ try{ const el=document.documentElement; if(!document.fu
 function toggleFullscreen(){ try{ if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); } else goFullscreen(); }catch(_){} }
 // SELECT / JAILBREAK picker taps + clicks (one path for mouse and touch). SELECT: ◄ / ► thirds cycle, centre plays.
 //   CONFIG: a row's left/right half cycles it, the bottom strip plays.
-function menuTap(x,y){ if(state==='select'){ if(x<VW*0.30){selCycle(-1);} else if(x>VW*0.70){selCycle(1);} else begin(); return; }
+// PHONE PICKER ZONES (Joe 0101: "the arrows are hard to click, sometimes it made the venue select"): a finger gets big arrows down both
+//   edges, one PLAY zone in the middle, and the line at the bottom does what it says (MODE on the table beat, BACK on the others).
+function pickTap(x,y){ if(TRANS.on) return; if(y>VH*0.86&&x>VW*0.16&&x<VW*0.84){ if(selPhase!=='venue') selBack(); else if(!CAMP) engineCycleMode(); return; }
+  if(x<VW*0.36) selCycle(-1); else if(x>VW*0.64) selCycle(1); else begin(); }
+function drawPickArrows(col){ const h=Math.min(VH*0.15,VW*0.10), y=VH*0.50; ctx.save(); ctx.lineJoin='round';   // the arrows a thumb can see: same neon as the picker, out at the edges
+  for(const d of [-1,1]){ const x=VW/2+d*(VW/2-h*0.95); ctx.beginPath(); ctx.moveTo(x+d*h*0.55,y); ctx.lineTo(x-d*h*0.40,y-h*0.80); ctx.lineTo(x-d*h*0.40,y+h*0.80); ctx.closePath();
+    ctx.shadowBlur=0; ctx.lineWidth=h*0.22; ctx.strokeStyle='#07040f'; ctx.stroke(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=18; ctx.fill(); ctx.shadowBlur=0; ctx.lineWidth=h*0.06; ctx.strokeStyle='#fff'; ctx.stroke(); }
+  ctx.restore(); }
+function menuTap(x,y){ if(state==='select'&&TOUCHUI){ pickTap(x,y); return; } if(state==='select'){ if(x<VW*0.30){selCycle(-1);} else if(x>VW*0.70){selCycle(1);} else begin(); return; }
   if(y>innerHeight*0.86){ begin(); return; } cfgRow=Math.max(0,Math.min(3,Math.floor((y/innerHeight-0.215)/0.11))); cfgCycle(x<VW*0.5?-1:1); }   // 1211: x is canvas-space (the phone bars offset it), so split the canvas, not the window
 cv.addEventListener('contextmenu',e=>e.preventDefault());   // the game canvas only: a stray right-click never opens the browser menu
 cv.addEventListener('mousedown',e=>{if(REG){regDown((e.clientX-TBAR),e.clientY);return;}
@@ -3632,7 +3641,7 @@ if(PLOCK){
 }
 let steerId=null;   // the finger that steers = the first one that landed on the table; others are ignored until it lifts
 function steerTouch(list){ for(var i=0;i<list.length;i++){ if(list[i].identifier===steerId) return list[i]; } return null; }
-cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; selSwipe={x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(INI.on&&state==='champion'){ const t0=e.changedTouches[0]; iniTap((t0.clientX-TBAR),t0.clientY); return; }if(AUTOFS&&!_fsTried){_fsTried=true;goFullscreen();}if(state==='select'){ const t0=e.changedTouches[0]; if(!selSwipe||!Array.from(e.touches).some(q=>q.identifier===selSwipe.id)) selSwipe={id:t0.identifier,x:(t0.clientX-TBAR),y:t0.clientY}; return; }   // PHONE 1129: the picker decides on LIFT (tap vs swipe)
 if(state==='config'){ const t0=e.changedTouches[0]; menuTap((t0.clientX-TBAR),t0.clientY); return; }   // phone: tap a picker row L/R like the mouse (any tap used to just start an exhibition)
 if(CAB2==='p2'){ if(state==='win'&&window.HTVIC&&HTVIC.skip()) return; if(LINK2&&state!=='play'&&state!=='faceoff'&&state!=='serve') LINK2.postMessage({t:'start'}); } else begin();   // 1211: the guest phone asks the host (it only mirrors)
 if(TSTICK.on&&TMODE&&!TSOLD)return;   /* 1230: stick mode = the stick steers, the table does not */
@@ -3642,9 +3651,15 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();const t=steerTouch(e.chan
 // PHONE PICKER (Joe 1129: "I dont see a digital stick ... so I cant enact C or up/down stick to enable the raise it mode"): a vertical
 //   SWIPE is the stick's ↕ (the table beat cycles EXHIBITION / RAISE IT / CASTLE RULES; the side + puck beats back out); a tap is a tap.
 let selSwipe=null;
-cv.addEventListener('touchend',e=>{ if(state!=='select'||!selSwipe) { selSwipe=null; return; } e.preventDefault(); const t=e.changedTouches[0], dx=(t.clientX-TBAR)-selSwipe.x, dy=t.clientY-selSwipe.y, s0=selSwipe; selSwipe=null;
-  if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.2){ if(selPhase!=='venue') selBack(); else if(!CAMP) engineCycleMode(); return; }
+// 0101: a sideways swipe was falling through to "tap the middle" and STARTED the venue. Now left/right swipes cycle (the picks follow the
+//   finger), and only a still finger is a tap: anything in between does nothing.
+cv.addEventListener('touchend',e=>{ if(state!=='select'||!selSwipe) { selSwipe=null; return; } e.preventDefault(); const t=Array.from(e.changedTouches).find(q=>q.identifier===selSwipe.id); if(!t) return;
+  const dx=(t.clientX-TBAR)-selSwipe.x, dy=t.clientY-selSwipe.y, ax=Math.abs(dx), ay=Math.abs(dy), s0=selSwipe; selSwipe=null;
+  if(ay>40&&ay>ax*1.2){ if(TRANS.on) return; if(selPhase!=='venue') selBack(); else if(!CAMP) engineCycleMode(); return; }
+  if(ax>28&&ax>ay*1.2){ selCycle(dx<0?1:-1); return; }
+  if(ax>16||ay>16) return;
   menuTap(s0.x,s0.y); },{passive:false});
+cv.addEventListener('touchcancel',()=>{ selSwipe=null; });
 addEventListener('keydown',e=>{ if(pauseNavKey(e)||iniKey(e)) return; if(e.key==='Shift')keyShift=true;keys[e.key]=true;
   if(TUNE){ let t=true;
     if(e.key==='[')GLIDE.accel=Math.max(20,GLIDE.accel-10); else if(e.key===']')GLIDE.accel+=10;
@@ -3855,7 +3870,7 @@ addEventListener('resize',tpadLayout); addEventListener('orientationchange',func
   { const pd=document.getElementById('pdesk'); if(pd) pd.addEventListener('click',()=>{ DESKPAD=!DESKPAD; try{ LS.setItem('htDeskPad',DESKPAD?'stick':'mouse'); }catch(_){} tpadLayout(); syncPauseToggles(); }); }
   { const ph=document.getElementById('phand'); if(ph) ph.addEventListener('click',()=>{ setPadHand(PADHAND==='R'?'L':'R'); banner(PADHAND==='R'?'BUTTONS RIGHT':'BUTTONS LEFT',0.7); }); }
   chip.addEventListener('pointerdown',e=>{ e.preventDefault(); buzz(); applyStick(!TSTICK.on); try{ LS.setItem('htPadMode',TSTICK.on?'stick':'finger'); }catch(_){} });   // 1230: only YOUR tap is saved (every boot used to save the default, which would have pinned old devices to finger mode)
-  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,blasts:near.nBl||0,stag:near.stagT||0,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
+  if(Q.has('qa')) window.__htPad={ peek:()=>({nX:near.X,nY:near.Y,lunge:near.lungeT,gvY:near.gvY,pX:puck.X,pY:puck.Y,fX:far.X,fY:far.Y,held:puckHeld,stun:near.stunT||0,flip:near.flipT||0,state,selPhase,si:selIdx,ki:knockIdx,nv:SELLIST.length,ui:[TBAR,VW,VH,TOUCHUI],mode:(TIMED?'castle':(CUP.on?CUP.variant:'off')),TX:near.TX,TY:near.TY,grab:deckGrab,blastCD:near.blastCD,blasts:near.nBl||0,stag:near.stagT||0,big:near.big,sup:near.sup,bg:[BG.dx,BG.dw,BG.dh],st:[TSTICK.x,TSTICK.y]}),
     prime:()=>{ near.sup=1; near.blastCD=0; near.bm=1; }, blasts:()=>near.nBl||0, meters:()=>({nbm:near.bm,fbm:far.bm,nsup:near.sup,fsup:far.sup,nbig:near.big,fbig:far.big,state,fill:BLASTM.fill}),
     p2:()=>({fX:far.X,fY:far.Y,nX:near.X,nY:near.Y,pX:puck.X,pY:puck.Y,sn:scoreN,sf:scoreF,state,held:puckHeld,fbig:far.big,fsup:far.sup,flunge:far.lungeT||0,fcd:far.blastCD||0,fbm:far.bm,fwind:far.windT||0,fstr:far.strT||0,cw:CUP.win,cl:CUP.loss,con:CUP.on,champ:champTeam,champHead:champHeadQA,target:TARGET,timed:TIMED,mirror:MIRROR2,cab2:CAB2,link:linkSeen}),
     primeFar:()=>{ far.sup=1; far.blastCD=0; far.bm=1; }, puckToFar:(dx,dy,vx,vy)=>{ puck.X=far.X+dx; puck.Y=far.Y+dy; puck.vX=vx||0; puck.vY=vy||0; },
